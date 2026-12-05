@@ -2544,6 +2544,26 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
     location.replace(location.pathname+"?b="+encodeURIComponent(v));
   }).catch(function(){});
 
+  // RESUME. The check above only runs when the page loads, and an iPhone home-screen
+  // app usually resumes the page it already has in memory instead of reloading it —
+  // so the dashboard kept showing the morning's numbers hours after a publish had
+  // landed (5 Dec 2026: live site current since 10:44, phone still on 06:46). Each
+  // time the app comes back to the foreground, ask for the live version again and
+  // reload into it if it moved. Same ?b= marker as above, so it cannot loop.
+  var loadedVersion=null;
+  livePromise.then(function(v){loadedVersion=v}).catch(function(){});
+  function recheck(){
+    if(document.visibilityState&&document.visibilityState!=="visible")return;
+    fetch("version.txt",{cache:"no-store"})
+      .then(function(r){return r.ok?r.text():""})
+      .then(function(v){v=(v||"").trim();
+        if(v&&loadedVersion&&v!==loadedVersion)
+          location.replace(location.pathname+"?b="+encodeURIComponent(v))})
+      .catch(function(){});
+  }
+  document.addEventListener("visibilitychange",recheck);
+  window.addEventListener("pageshow",function(e){if(e.persisted)recheck()});
+
   var metaPromise=livePromise
     .then(function(v){return fetch("data.enc?v="+encodeURIComponent(v),{cache:"no-store"})})
     .then(function(r){if(!r.ok)throw new Error("payload "+r.status);return r.json()});
