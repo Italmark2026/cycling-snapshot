@@ -1,12 +1,12 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-06T20:39:39+01:00",
+  "generated_at": "2026-12-07T07:47:06+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Maratona dles Dolomites 2027",
     "date": "2027-07-04",
-    "days_to_go": 210,
-    "weeks_to_go": 30.0
+    "days_to_go": 209,
+    "weeks_to_go": 29.9
   },
   "thresholds": {
     "ftp": {
@@ -74,7 +74,7 @@
     "phase": {
       "key": "W1",
       "name": "Thr + tempo",
-      "detail": "30 Nov – 20 Dec · London again ~1–9 Dec (Wattbike, gym strength), then home; threshold ladder towards T6, tempo, sprint; strength twice a week",
+      "detail": "30 Nov – 20 Dec · a cold took the first week (rest, London) and the second is a return week; both ladders back from 14 Dec; strength at full sets, the heavy phase moved to January",
       "status": "active",
       "h": 58
     },
