@@ -1,12 +1,12 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-07T20:49:31+01:00",
+  "generated_at": "2026-12-08T07:46:34+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Maratona dles Dolomites 2027",
     "date": "2027-07-04",
-    "days_to_go": 209,
-    "weeks_to_go": 29.9
+    "days_to_go": 208,
+    "weeks_to_go": 29.7
   },
   "thresholds": {
     "ftp": {
