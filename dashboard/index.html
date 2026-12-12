@@ -500,7 +500,7 @@ a.xlink,button.xlink{font-family:"JetBrains Mono",monospace;font-size:11px;lette
 </style>
 </head>
 <body>
-<div id="lock"><div class="box"><h1>Mark's 2027 Season</h1><p>Enter your passphrase to unlock.</p><input id="pw" type="password" autocomplete="current-password" placeholder="Passphrase" enterkeyhint="go"><button id="go">Unlock</button><div class="row"><input id="rm" type="checkbox" checked><label for="rm">Remember on this device</label></div><div class="err" id="err"></div></div></div>
+<div id="lock"><div class="box"><h1>Mark's 2027 Season</h1><p>Enter your passphrase to unlock.</p><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Passphrase" enterkeyhint="go"><button id="go">Unlock</button><div class="row"><input id="rm" type="checkbox" checked><label for="rm">Remember on this device</label></div><div class="err" id="err"></div></div></div>
 
 <div id="app"></div>
 <script>
@@ -2636,7 +2636,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
       .catch(function(){lock.style.visibility="visible"})}
 
   function go(){
-    var pass=input.value;
+    var pass=input.value.trim();   // the build trims DASHBOARD_PASSPHRASE; so must the box
     if(!pass)return;
     btn.disabled=true;err.textContent="Unlocking…";
     metaPromise
