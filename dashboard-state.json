@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-12T13:04:04+01:00",
+  "generated_at": "2026-12-12T20:36:21+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Maratona dles Dolomites 2027",
@@ -143,6 +143,45 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21322753270",
+      "date": "2026-12-12",
+      "name": "Zwift - Foundation",
+      "km": 21.5,
+      "elev_m": 188,
+      "hours": 0.81,
+      "np": 144,
+      "intensity": 0.67,
+      "tss": 36,
+      "avg_hr": 113,
+      "w_per_kg_np": 1.75,
+      "temp_c": null,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 161
+        },
+        {
+          "label": "5m",
+          "w": 159
+        },
+        {
+          "label": "10m",
+          "w": 151
+        },
+        {
+          "label": "20m",
+          "w": 150
+        },
+        {
+          "label": "30m",
+          "w": 148
+        }
+      ],
+      "flags": [],
+      "indoor": null,
+      "meter": null
+    },
     {
       "id": "21155197701",
       "date": "2026-11-28",
@@ -689,50 +728,6 @@
       "flags": [],
       "indoor": null,
       "meter": null
-    },
-    {
-      "id": "20310061622",
-      "date": "2026-09-24",
-      "name": "B1 Prova - valley flat speed",
-      "km": 47.6,
-      "elev_m": 306,
-      "hours": 1.71,
-      "np": 193,
-      "intensity": 0.82,
-      "tss": 116,
-      "avg_hr": 129,
-      "w_per_kg_np": 2.35,
-      "temp_c": null,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 263
-        },
-        {
-          "label": "5m",
-          "w": 227
-        },
-        {
-          "label": "10m",
-          "w": 216
-        },
-        {
-          "label": "20m",
-          "w": 212
-        },
-        {
-          "label": "30m",
-          "w": 207
-        },
-        {
-          "label": "1h",
-          "w": 172
-        }
-      ],
-      "flags": [],
-      "indoor": false,
-      "meter": "Favero (Assioma)",
-      "work_kind": "efforts"
     }
   ],
   "flags": [
