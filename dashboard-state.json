@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-13T13:03:54+01:00",
+  "generated_at": "2026-12-13T20:35:30+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -173,6 +173,49 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21332583704",
+      "date": "2026-12-13",
+      "name": "Zwift - Steady Zone 2 Block",
+      "km": 25.5,
+      "elev_m": 219,
+      "hours": 1.0,
+      "np": 133,
+      "intensity": 0.62,
+      "tss": 38,
+      "avg_hr": 115,
+      "w_per_kg_np": 1.62,
+      "temp_c": null,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 140
+        },
+        {
+          "label": "5m",
+          "w": 140
+        },
+        {
+          "label": "10m",
+          "w": 140
+        },
+        {
+          "label": "20m",
+          "w": 139
+        },
+        {
+          "label": "30m",
+          "w": 139
+        },
+        {
+          "label": "1h",
+          "w": 131
+        }
+      ],
+      "flags": [],
+      "indoor": null,
+      "meter": null
+    },
     {
       "id": "21322753270",
       "date": "2026-12-12",
@@ -714,45 +757,6 @@
         {
           "label": "1h",
           "w": 157
-        }
-      ],
-      "flags": [],
-      "indoor": null,
-      "meter": null
-    },
-    {
-      "id": "20453955880",
-      "date": "2026-10-04",
-      "name": "45 min Power Zone Endurance Ride with Christine D'Ercole",
-      "km": 22.3,
-      "elev_m": 0,
-      "hours": 0.75,
-      "np": 147,
-      "intensity": 0.63,
-      "tss": 29,
-      "avg_hr": 114,
-      "w_per_kg_np": 1.79,
-      "temp_c": null,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 199
-        },
-        {
-          "label": "5m",
-          "w": 165
-        },
-        {
-          "label": "10m",
-          "w": 158
-        },
-        {
-          "label": "20m",
-          "w": 157
-        },
-        {
-          "label": "30m",
-          "w": 153
         }
       ],
       "flags": [],
