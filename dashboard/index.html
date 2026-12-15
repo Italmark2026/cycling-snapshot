@@ -952,7 +952,7 @@ function readinessAssess(){
   const hd=(M.health&&M.health.daily)||[];
   const rank={green:0,amber:1,red:2};
   const worse=(a,b)=>rank[a]>=rank[b]?a:b;
-  const latest=f=>{for(let i=hd.length-1;i>=0;i--)if(hd[i][f]!=null)return{v:hd[i][f],date:hd[i].date};return null;};
+  const latest=f=>{for(let i=hd.length-1;i>=0;i--)if(hd[i][f]!=null)return{v:hd[i][f],date:hd[i].date,est:!!hd[i][f+"_est"]};return null;};
   const checks=[];
   const rhr=latest("rhr");
   if(rhr){const d=rhr.v-rhrB,lvl=d<=4?"green":d<=8?"amber":"red";
@@ -968,7 +968,7 @@ function readinessAssess(){
   const newest=checks.reduce((m,c)=>c.date>m?c.date:m,"");
   const rd0=latest("readiness"),rd=rd0&&rd0.date>=newest?rd0:null;
   if(rd){const lvl=rd.v>=65?"green":rd.v>=40?"amber":"red";
-    checks.push({lvl,label:"Readiness "+rd.v,detail:"/100",date:rd.date});}
+    checks.push({lvl,label:"Readiness "+rd.v,detail:rd.est?"/100 · est. from sleep, stress, load":"/100",date:rd.date});}
   let level=checks.length?"green":null;
   checks.forEach(c=>level=worse(level,c.lvl));
   return {level,checks,rhrB,hrvL,hrvH,
@@ -1438,14 +1438,14 @@ function vOverview(v){
   const hd=M.health.daily||[];
   v.appendChild(el("h3","sect disp","Readiness — the health signals behind the banner"));
   const bl=A.baselines||{},rhrB=bl.rhr||48,hb=hrvBand(),hrvL=hb.lo,hrvH=hb.hi;
-  const latestH=f=>{for(let i=hd.length-1;i>=0;i--)if(hd[i][f]!=null)return{v:hd[i][f],date:hd[i].date};return null;};
+  const latestH=f=>{for(let i=hd.length-1;i>=0;i--)if(hd[i][f]!=null)return{v:hd[i][f],date:hd[i].date,est:!!hd[i][f+"_est"]};return null;};
   const kh=el("div","kpis");v.appendChild(kh);
   const htile=(lbl,valStr,cls,baseTxt,sparkVals,sparkColor)=>mkTile(kh,lbl,valStr,cls,baseTxt,sparkVals,sparkColor);
   const cc=l=>l==="green"?"good":l==="amber"?"warn":"bad";
   if(M.health.present&&hd.length){
     const rd=latestH("readiness");
     if(rd)htile("Readiness",rd.v+"<small>/100</small>",cc(rd.v>=65?"green":rd.v>=40?"amber":"red"),
-      "Garmin morning score",hd.map(d=>d.readiness),css("--s5"));
+      rd.est?"estimated from sleep, stress & load":"Garmin morning score",hd.map(d=>d.readiness),css("--s5"));
     const hl=hrvLevel();
     if(hl)htile("HRV",hl.v+"<small> ms</small>",cc(hl.lvl),
       "band "+hl.lo+"–"+hl.hi+" ms"+(hl.status?" · "+hl.status:""),hd.map(d=>d.hrv),css("--s5"));
@@ -2597,7 +2597,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="d28524c05ebce3ec";
+<script>var BUILD_STAMP="80536891772ef2f0";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
