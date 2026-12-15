@@ -963,7 +963,10 @@ function readinessAssess(){
   if(slp){const lvl=slp.v>=7.5?"green":slp.v>=6.5?"amber":"red";
     const hm=v=>{let h=Math.floor(v),m=Math.round((v-h)*60);if(m===60){h++;m=0;}return h+"h"+String(m).padStart(2,"0");};
     checks.push({lvl,label:"Sleep "+hm(slp.v),detail:"≥7h30 green",date:slp.date});}   // h:mm — 7.47 h must not read as "7.5h" and fail a 7.5 h line
-  const rd=latest("readiness");
+  // A readiness score older than the newest HRV/RHR/sleep reading is stale (the Garmin
+  // Personal API has no readiness, so the last one on file can be days old): skip it.
+  const newest=checks.reduce((m,c)=>c.date>m?c.date:m,"");
+  const rd0=latest("readiness"),rd=rd0&&rd0.date>=newest?rd0:null;
   if(rd){const lvl=rd.v>=65?"green":rd.v>=40?"amber":"red";
     checks.push({lvl,label:"Readiness "+rd.v,detail:"/100",date:rd.date});}
   let level=checks.length?"green":null;
@@ -1156,7 +1159,7 @@ function staleBanner(){
       dfmt(h.manual_through)+" were filled in from Garmin Connect screenshots. The numbers below are current; "+
       "sleep stages, stress and body battery are missing because the app only shows summaries.";
   }else if(feedBad&&fs==="token_expired"){
-    msg.innerHTML="<b>Garmin health feed DOWN — login token expired.</b> Morning HRV, sleep, resting HR and readiness have stopped pulling."+since+" Re-seed the Garmin token (tools/garmin-token/) to restore them; the readiness numbers below are last-known, not today’s.";
+    msg.innerHTML="<b>Garmin health feed DOWN — login token expired.</b> Morning HRV, sleep, resting HR and readiness have stopped pulling."+since+" Renew the Garmin Personal API key to restore them; the readiness numbers below are last-known, not today’s.";
   }else if(feedBad){
     msg.innerHTML="<b>Garmin health feed error.</b> The last sync couldn’t pull health data"+(h.feed_message?" — "+h.feed_message:"")+". Readiness / HRV below are last-known, not today’s.";
   }else if(!h.present){
