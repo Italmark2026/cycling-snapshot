@@ -161,6 +161,16 @@ main{padding:20px 0 70px}
 .c6{grid-column:span 6}.c4{grid-column:span 4}.c8{grid-column:span 8}.c3{grid-column:span 3}
 @media(max-width:1100px){.c4,.c3{grid-column:span 6}}
 @media(max-width:820px){.c6,.c4,.c8,.c3{grid-column:span 12}}
+/* Wide screens: long prose flows into columns instead of a narrow strip with blank space beside it.
+   column-width means a narrow card still gets one column. */
+@media(min-width:1100px){
+  #view .note,#view .card .story,#view .card .day .body,#view .card .bres .bd,#view .card .story p,#view .card .day .body.qb p{max-width:none}
+  #view .note.cols,#view .card .day .body.cols,#view .card .story.cols{column-width:46ch;column-gap:44px}
+  .dayscols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}
+  .dayscols>details[open]{grid-column:1/-1}
+  .sidetabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:4px 28px;align-items:start}
+}
+}
 .card h2{font-family:"Barlow Condensed";font-size:22px;font-weight:600;text-transform:uppercase;
   letter-spacing:.02em;margin:2px 0 0;line-height:1.05;text-wrap:balance}
 .card .kick{composes:eyebrow}
@@ -2378,21 +2388,23 @@ function vSeason(v){
     const act=((PLAN.phases||[]).find(p=>p.status==="active")||{}).key;
     const as=W.season.find(s=>s.key===act);
     const c=ccard(g,"","reverse-periodised","The season shape",as?joinBits([as.name,as.dates]):null,"shape",true);
+    const dl=el("div","dayscols");c.appendChild(dl);
     W.season.forEach(s=>{const d=el("details","day");d.open=s.key===act;
       const sm=el("summary");sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dd",s.key));
       sm.appendChild(el("span","dt",s.name));sm.appendChild(el("span","dtss",s.dates));
       if(s.key===act)sm.appendChild(chip("rosa","now"));
-      d.appendChild(sm);d.appendChild(el("div","body",s.job));c.appendChild(d);});}
+      d.appendChild(sm);d.appendChild(el("div","body",s.job));dl.appendChild(d);});}
   if(W.season_targets){const T=W.season_targets;
     const nxt=(T.events||[]).find(e=>e.date>=todayIso);
     const c=ccard(g,"","set 10 Dec 2026","2027 targets",nxt?"next: "+nxt.name+" · "+dfmtY(nxt.date):null,"targets27",true);
     if(T.note)c.appendChild(el("div","note",T.note));
+    const side=el("div","sidetabs");c.appendChild(side);
     if(T.events&&T.events.length){const w=el("div","scroll-x");
-      w.appendChild(leftCols(mkTable(["Event","Date","Target"],T.events.map(e=>[e.name,dfmtY(e.date),e.target])),[2]));c.appendChild(w);}
-    if(T.ftp_path&&T.ftp_path.length){const w=el("div","scroll-x");w.style.marginTop="10px";
-      w.appendChild(leftCols(mkTable(["FTP path","Date","Note"],[[(M.athlete&&M.athlete.ftp?M.athlete.ftp:"–")+" W","Today","Kickr ramp, 28 Nov"]].concat(T.ftp_path.map(f=>[String(f.ftp)+" W",dfmtY(f.date),f.note||""]))),[2]));c.appendChild(w);}
-    if(T.benchmarks&&T.benchmarks.length){const w=el("div","scroll-x");w.style.marginTop="10px";
-      w.appendChild(leftCols(mkTable(["Benchmark","2026","Target"],T.benchmarks.map(b=>[b.name,b.baseline,b.target])),[1]));c.appendChild(w);}
+      w.appendChild(leftCols(mkTable(["Event","Date","Target"],T.events.map(e=>[e.name,dfmtY(e.date),e.target])),[2]));side.appendChild(w);}
+    if(T.ftp_path&&T.ftp_path.length){const w=el("div","scroll-x");
+      w.appendChild(leftCols(mkTable(["FTP path","Date","Note"],[[(M.athlete&&M.athlete.ftp?M.athlete.ftp:"–")+" W","Today","Kickr ramp, 28 Nov"]].concat(T.ftp_path.map(f=>[String(f.ftp)+" W",dfmtY(f.date),f.note||""]))),[2]));side.appendChild(w);}
+    if(T.benchmarks&&T.benchmarks.length){const w=el("div","scroll-x");
+      w.appendChild(leftCols(mkTable(["Benchmark","2026","Target"],T.benchmarks.map(b=>[b.name,b.baseline,b.target])),[1]));side.appendChild(w);}
     [T.stops_note,T.winter_floor].filter(Boolean).forEach(t=>{const n=el("div","note",t);n.style.marginTop="8px";c.appendChild(n);});}
   if(W.checkpoints&&W.checkpoints.length){
     const nxc=W.checkpoints.find(k=>k.date>=todayIso);
@@ -2444,9 +2456,8 @@ function mobilityCard(g,Mo){
   if(Mo.source)c.appendChild(el("div","note",Mo.source));
   const side=o=>o&&typeof o==="object"?(o.L==null&&o.R==null?"–":"L "+(o.L==null?"–":o.L)+" · R "+(o.R==null?"–":o.R)):(o==null?"–":String(o));
   const rows=(Mo.tests||[]).map(t=>{const l=last[t.key];
-    return [t.label+" ("+t.unit+")",side(t.baseline),l?side({L:l.L,R:l.R})+" · "+dfmtY(l.date):"not measured yet",side(t.target)];});
-  const w=el("div","scroll-x");w.appendChild(leftCols(mkTable(["Test","Baseline","Latest","Target"],rows),[0]));c.appendChild(w);
-  (Mo.tests||[]).forEach(t=>{const d=el("div","note",t.label+": "+t.how);d.style.marginTop="4px";c.appendChild(d);});
+    return [t.label+" ("+t.unit+")",t.how,side(t.baseline),l?side({L:l.L,R:l.R})+" · "+dfmtY(l.date):"not measured yet",side(t.target)];});
+  const w=el("div","scroll-x");w.appendChild(leftCols(mkTable(["Test","How","Baseline","Latest","Target"],rows),[0,1]));c.appendChild(w);
   if(Mo.how){const n=el("div","note",Mo.how);n.style.marginTop="8px";c.appendChild(n);}
   if(bk.goal){const n=el("div","note","Back: "+bk.goal+(bk.baseline_note?" "+bk.baseline_note:""));n.style.marginTop="8px";c.appendChild(n);}
 }
@@ -2513,6 +2524,27 @@ const VIEWS={overview:vOverview,plan:vPlan,ladders:vLadders,season:vSeason,body:
   load:vLoad,engine:vEngine,conditions:vConditions,race:vRace,reference:vReference};
 /* old links keep working: the Winter, Health and Travel tabs were folded into Season, Body and Strength */
 const ALIAS={winter:"season",health:"body",travel:"strength"};
+/* No row of cards may leave blank columns: widen the last card of any short row to fill it. Spans come from the CSS
+   (so breakpoints still apply); the inline override is undone and recomputed on every pass. */
+function fillGrids(){
+  document.querySelectorAll("#view .grid").forEach(g=>{
+    if(getComputedStyle(g).gridTemplateColumns.split(" ").length!==12)return;
+    const ks=[...g.children];
+    ks.forEach(k=>{if(k.dataset.fo!==undefined){k.style.gridColumn=k.dataset.fo;delete k.dataset.fo;}});
+    const sp=k=>{const m=/span\s+(\d+)/.exec(getComputedStyle(k).gridColumnStart);return m?+m[1]:null;};
+    let last=null,sum=0;
+    const close=()=>{if(last&&sum<12){last.k.dataset.fo=last.k.style.gridColumn;last.k.style.gridColumn="span "+(last.s+12-sum);}};
+    for(const k of ks){if(getComputedStyle(k).display==="none")continue;const s=sp(k);if(!s)continue;
+      if(sum+s>12){close();sum=0;}
+      sum+=s;last={k,s};if(sum===12){sum=0;last=null;}}
+    close();
+  });
+}
+function markLongProse(){
+  document.querySelectorAll("#view .note,#view .card .day .body,#view .card .story").forEach(e=>{
+    e.classList.toggle("cols",(e.textContent||"").length>(e.classList.contains("note")?420:600));});
+}
+let _fillT=null;window.addEventListener("resize",()=>{clearTimeout(_fillT);_fillT=setTimeout(()=>{markLongProse();fillGrids();},120);});
 function render(){
   let id=(location.hash||"#overview").slice(1);
   if(ALIAS[id]){id=ALIAS[id];try{location.replace("#"+id);}catch(e){}}
@@ -2526,6 +2558,7 @@ function render(){
   const view=document.getElementById("view");view.innerHTML="";
   VIEWS[tab](view);
   ccBar(view);
+  markLongProse();fillGrids();
   const dq=M.data_quality;
   const ft=el("footer");
   ft.appendChild(el("div",null,"Generated "+M.generated_at.replace("T"," ")+" · "+dq.activities+" activities · "+dq.streams+" streams · Strava ✓ · Garmin "+(M.health.present?"✓":"pending")+" · Tymewear "+((M.tymewear&&M.tymewear.present)?"✓":"pending")));
