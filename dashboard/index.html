@@ -161,6 +161,8 @@ main{padding:20px 0 70px}
 .c6{grid-column:span 6}.c4{grid-column:span 4}.c8{grid-column:span 8}.c3{grid-column:span 3}
 @media(max-width:1100px){.c4,.c3{grid-column:span 6}}
 @media(max-width:820px){.c6,.c4,.c8,.c3{grid-column:span 12}}
+.mobhow{display:none}
+@media(max-width:640px){.mobtab th:nth-child(2),.mobtab td:nth-child(2){display:none}.mobhow{display:block}}
 /* Wide screens: long prose flows into columns instead of a narrow strip with blank space beside it.
    column-width means a narrow card still gets one column. */
 @media(min-width:1100px){
@@ -2457,9 +2459,28 @@ function mobilityCard(g,Mo){
   const side=o=>o&&typeof o==="object"?(o.L==null&&o.R==null?"–":"L "+(o.L==null?"–":o.L)+" · R "+(o.R==null?"–":o.R)):(o==null?"–":String(o));
   const rows=(Mo.tests||[]).map(t=>{const l=last[t.key];
     return [t.label+" ("+t.unit+")",t.how,side(t.baseline),l?side({L:l.L,R:l.R})+" · "+dfmtY(l.date):"not measured yet",side(t.target)];});
-  const w=el("div","scroll-x");w.appendChild(leftCols(mkTable(["Test","How","Baseline","Latest","Target"],rows),[0,1]));c.appendChild(w);
+  const w=el("div","scroll-x");const mt=leftCols(mkTable(["Test","How","Baseline","Latest","Target"],rows),[0,1]);mt.classList.add("mobtab");
+  w.appendChild(mt);c.appendChild(w);
+  /* phone: the How column is replaced by one collapsed row, so the table stays short */
+  const hd=el("details","day mobhow");const hs=el("summary");hs.appendChild(el("span","caret","▸"));hs.appendChild(el("span","dt","How to measure each test"));hd.appendChild(hs);
+  hd.appendChild(el("div","body",(Mo.tests||[]).map(t=>t.label+": "+t.how).join(" ")));c.appendChild(hd);
   if(Mo.how){const n=el("div","note",Mo.how);n.style.marginTop="8px";c.appendChild(n);}
   if(bk.goal){const n=el("div","note","Back: "+bk.goal+(bk.baseline_note?" "+bk.baseline_note:""));n.style.marginTop="8px";c.appendChild(n);}
+}
+
+function mobilityMenu(c,Mm){
+  const n=(Mm.groups||[]).reduce((a,x)=>a+(x.options||[]).length,0);
+  const det=el("details","day");det.style.marginTop="10px";
+  const sm=el("summary");sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dd","Menu"));
+  sm.appendChild(el("span","dt","Swap-in options — hip, quad, hamstring, thoracic, calf"));sm.appendChild(el("span","dtss",n+" options"));
+  det.appendChild(sm);
+  const body=el("div","body");det.appendChild(body);
+  if(Mm.note)body.appendChild(el("div","note",Mm.note));
+  (Mm.groups||[]).forEach(gr=>{
+    const h=el("div","eyebrow",gr.region);h.style.cssText="margin:12px 0 2px;color:var(--ink2)";body.appendChild(h);
+    if(gr.why){const y=el("div","mut",gr.why);y.style.cssText="font-size:12px;margin:0 0 4px;line-height:1.45";body.appendChild(y);}
+    (gr.options||[]).forEach(o=>exRow(body,{pattern:"",name:o.name,dose:o.dose,note:o.cue}));});
+  c.appendChild(det);
 }
 
 /* ============ STRENGTH ============ */
@@ -2475,8 +2496,9 @@ function vStrength(v){
   const S=W.sessions||{};
   [["s1_legs","--good"],["s2_power","--s1"],["daily_mobility","--s4"],["splitboard_extras","--line"]].forEach(([key,col])=>{
     const s=S[key];if(!s)return;
-    const c=card(g,key==="splitboard_extras"?"":"c6",s.frequency,s.title,null,null);
-    c.style.borderTop="3px solid "+css(col);(s.exercises||[]).forEach(x=>exRow(c,x));});
+    const c=card(g,key==="splitboard_extras"?"":"c4",s.frequency,s.title,null,null);
+    c.style.borderTop="3px solid "+css(col);(s.exercises||[]).forEach(x=>exRow(c,x));
+    if(key==="daily_mobility"&&W.mobility_menu)mobilityMenu(c,W.mobility_menu);});
   const TS=TRAVEL&&TRAVEL.sessions;
   if(TS){
     const c=ccard(g,"",null,"Trip archive",TRAVEL.title||null,"archive",false);
@@ -2572,7 +2594,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="bb02ef5bbe7ff6f8";
+<script>var BUILD_STAMP="d28524c05ebce3ec";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
