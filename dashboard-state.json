@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-16T14:39:23+01:00",
+  "generated_at": "2026-12-16T20:34:13+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -173,6 +173,45 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21366065985",
+      "date": "2026-12-16",
+      "name": "Zwift - 60min Riders Choice",
+      "km": 27.4,
+      "elev_m": 305,
+      "hours": 0.96,
+      "np": 165,
+      "intensity": 0.77,
+      "tss": 57,
+      "avg_hr": 134,
+      "w_per_kg_np": 2.0,
+      "temp_c": 20.2,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 200
+        },
+        {
+          "label": "5m",
+          "w": 194
+        },
+        {
+          "label": "10m",
+          "w": 184
+        },
+        {
+          "label": "20m",
+          "w": 181
+        },
+        {
+          "label": "30m",
+          "w": 176
+        }
+      ],
+      "flags": [],
+      "indoor": true,
+      "meter": "Kickr"
+    },
     {
       "id": "21332583704",
       "date": "2026-12-13",
@@ -714,49 +753,6 @@
         {
           "label": "1h",
           "w": 144
-        }
-      ],
-      "flags": [],
-      "indoor": null,
-      "meter": null
-    },
-    {
-      "id": "20532437174",
-      "date": "2026-10-10",
-      "name": "60 min Power Zone Pop Ride with Olivia Amato",
-      "km": 30.3,
-      "elev_m": 0,
-      "hours": 1.0,
-      "np": 188,
-      "intensity": 0.8,
-      "tss": 64,
-      "avg_hr": 136,
-      "w_per_kg_np": 2.28,
-      "temp_c": null,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 265
-        },
-        {
-          "label": "5m",
-          "w": 216
-        },
-        {
-          "label": "10m",
-          "w": 194
-        },
-        {
-          "label": "20m",
-          "w": 179
-        },
-        {
-          "label": "30m",
-          "w": 174
-        },
-        {
-          "label": "1h",
-          "w": 157
         }
       ],
       "flags": [],
