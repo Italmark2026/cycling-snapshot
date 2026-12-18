@@ -1,12 +1,12 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-17T20:33:04+01:00",
+  "generated_at": "2026-12-18T07:47:46+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
     "date": "2027-07-04",
-    "days_to_go": 199,
-    "weeks_to_go": 28.4,
+    "days_to_go": 198,
+    "weeks_to_go": 28.3,
     "distance_km": 142,
     "elevation_m": 3501,
     "goal": "Beat the 2025 time (8:39) comfortably: 7:50-8:10, stops <= 30 min",
@@ -17,14 +17,14 @@
         "distance_km": 227,
         "status": "ballot - place not confirmed",
         "goal": "12:15-12:45 moving, stops <= 45 min; confirm course figures and cut-offs once entered",
-        "days_to_go": 255
+        "days_to_go": 254
       },
       {
         "name": "Il Lombardia Granfondo",
         "date": "2027-10-10",
         "status": "planned",
         "goal": "Ride it strong; recover 1 wk after Radmarathon, 3 wk build, 2 wk taper",
-        "days_to_go": 297
+        "days_to_go": 296
       }
     ]
   },
