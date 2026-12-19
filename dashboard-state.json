@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-19T13:11:08+01:00",
+  "generated_at": "2026-12-19T15:12:32+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -173,6 +173,84 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21398957647",
+      "date": "2026-12-19",
+      "name": "Zwift - 90min Riders Choice",
+      "km": 19.1,
+      "elev_m": 210,
+      "hours": 0.69,
+      "np": 170,
+      "intensity": 0.79,
+      "tss": 43,
+      "avg_hr": 134,
+      "w_per_kg_np": 2.07,
+      "temp_c": 20.8,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 205
+        },
+        {
+          "label": "5m",
+          "w": 196
+        },
+        {
+          "label": "10m",
+          "w": 192
+        },
+        {
+          "label": "20m",
+          "w": 169
+        },
+        {
+          "label": "30m",
+          "w": 172
+        }
+      ],
+      "flags": [],
+      "indoor": true,
+      "meter": "Kickr"
+    },
+    {
+      "id": "21398509429",
+      "date": "2026-12-19",
+      "name": "Zwift - 90min Riders Choice",
+      "km": 12.0,
+      "elev_m": 90,
+      "hours": 0.48,
+      "np": 162,
+      "intensity": 0.75,
+      "tss": 27,
+      "avg_hr": 113,
+      "w_per_kg_np": 1.97,
+      "temp_c": 20.8,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 195
+        },
+        {
+          "label": "5m",
+          "w": 192
+        },
+        {
+          "label": "10m",
+          "w": 191
+        },
+        {
+          "label": "20m",
+          "w": 171
+        },
+        {
+          "label": "30m",
+          "w": 137
+        }
+      ],
+      "flags": [],
+      "indoor": true,
+      "meter": "Kickr"
+    },
     {
       "id": "21366065985",
       "date": "2026-12-16",
@@ -663,92 +741,6 @@
         {
           "label": "30m",
           "w": 154
-        },
-        {
-          "label": "1h",
-          "w": 144
-        }
-      ],
-      "flags": [],
-      "indoor": null,
-      "meter": null
-    },
-    {
-      "id": "20749288018",
-      "date": "2026-10-27",
-      "name": "Zwift - Steady Zone 2 Block",
-      "km": 29.6,
-      "elev_m": 190,
-      "hours": 1.02,
-      "np": 146,
-      "intensity": 0.62,
-      "tss": 39,
-      "avg_hr": 116,
-      "w_per_kg_np": 1.77,
-      "temp_c": 23.6,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 155
-        },
-        {
-          "label": "5m",
-          "w": 155
-        },
-        {
-          "label": "10m",
-          "w": 155
-        },
-        {
-          "label": "20m",
-          "w": 154
-        },
-        {
-          "label": "30m",
-          "w": 154
-        },
-        {
-          "label": "1h",
-          "w": 144
-        }
-      ],
-      "flags": [],
-      "indoor": true,
-      "meter": "Kickr"
-    },
-    {
-      "id": "20625251683",
-      "date": "2026-10-17",
-      "name": "60 min Power Zone Endurance Ride with Denis Morton",
-      "km": 29.7,
-      "elev_m": 0,
-      "hours": 1.0,
-      "np": 158,
-      "intensity": 0.67,
-      "tss": 45,
-      "avg_hr": 121,
-      "w_per_kg_np": 1.92,
-      "temp_c": null,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 199
-        },
-        {
-          "label": "5m",
-          "w": 190
-        },
-        {
-          "label": "10m",
-          "w": 174
-        },
-        {
-          "label": "20m",
-          "w": 170
-        },
-        {
-          "label": "30m",
-          "w": 169
         },
         {
           "label": "1h",
