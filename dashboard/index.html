@@ -1685,9 +1685,12 @@ function vPlan(v){
        whole story, so its session list collapses by default. */
     const weekOver=(w.end||w.start)<todayIso;
     let host=c;
+    /* the week's running explanation folds away: its first words show, the rest is one click */
     if(w.anchor_note&&!weekOver){
-      const an=el("div","note");an.textContent="▸ "+w.anchor_note;
-      an.style.cssText="margin-top:10px;color:var(--ink2)";c.appendChild(an);}
+      const an=el("details","day flat");an.style.marginTop="10px";
+      const sm=el("summary");sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dd","Week notes"));
+      sm.appendChild(el("span","dt",clip(w.anchor_note,110)));sm.querySelector(".dt").style.cssText="font-weight:400;color:var(--ink2)";
+      an.appendChild(sm);an.appendChild(el("div","body",w.anchor_note));c.appendChild(an);}
     if(weekOver){
       const coll=el("details","wk-collapse");
       const sm=el("summary");sm.appendChild(el("span","caret","▸"));
@@ -2423,9 +2426,9 @@ function vLadders(v){
   const W=WINTER,L=W.ladders||{};
   const LK=["threshold","tempo","vo2","sprint"].filter(k=>L[k]);
   subTabs(v,"ladders",[
-    {id:"steps",label:"The ladders",col:"--rosa",n:LK.length||null,render:g=>{
-      LK.forEach(k=>ladderCard(g,L[k]));
-      if(!LK.length)emptyState(card(g,"",null,"Ladders",null,null),"No ladders in the plan yet.");}},
+    /* one sub-tab per ladder */
+    ...LK.map((k,i)=>({id:k,label:(L[k].title||k),col:["--rosa","--ice","--s5","--s3"][i%4],render:g=>ladderCard(g,L[k])})),
+    {id:"none",label:"Ladders",show:!LK.length,render:g=>emptyState(card(g,"",null,"Ladders",null,null),"No ladders in the plan yet.")},
     {id:"scoring",label:"Earn the step",col:"--s5",show:!!(W.ladder_rules&&W.ladder_rules.length),render:g=>ladderRules(g,W)},
     {id:"room",label:"The room",col:"--ice",show:!!(W.room_bands||(W.room_levers&&W.room_levers.length)),render:g=>ladderRoom(g,W)}
   ]);
@@ -2583,7 +2586,9 @@ function vStrength(v){
   const W=WINTER,S=W.sessions||{},TS=TRAVEL&&TRAVEL.sessions;
   subTabs(v,"strength",[
     {id:"sessions",label:"Sessions",col:"--good",render:g=>strengthSessions(g,W,S,TS)},
-    {id:"mobility",label:"Mobility & back",col:"--ice",show:!!W.mobility,render:g=>mobilityCard(g,W.mobility)},
+    {id:"mobility",label:"Mobility & back",col:"--ice",show:!!(W.mobility||S.daily_mobility),render:g=>{
+      if(W.mobility)mobilityCard(g,W.mobility);
+      if(S.daily_mobility)strengthSession(g,W,S.daily_mobility,"daily_mobility","--s4","");}},
     {id:"principles",label:"How it's built",col:"--s5",show:!!(W.strength_note||(W.strength_principles&&W.strength_principles.length)),render:g=>{
       const n=(W.strength_principles||[]).length;
       const c=scard(g,"",null,"How the strength work is built",n?plural(n,"principle")+" · strength per kilo, not size":null);
@@ -2598,12 +2603,15 @@ function vStrength(v){
         (s.exercises||[]).forEach(x=>exRow(c,x));});}}
   ]);
 }
+/* one session as a collapsible card: the title, how often and how many exercises show while it is closed */
+function strengthSession(g,W,s,key,col,cls){
+  if(!s)return;
+  const n=(s.exercises||[]).length;
+  const c=ccard(g,cls,null,s.title,joinBits([s.frequency,n?plural(n,"exercise"):null]),key,false);
+  ccEl(c).style.borderTop="3px solid "+css(col);(s.exercises||[]).forEach(x=>exRow(c,x));
+  if(key==="daily_mobility"&&W.mobility_menu)mobilityMenu(c,W.mobility_menu);}
 function strengthSessions(g,W,S,TS){
-  [["s1_legs","--good"],["s2_power","--s1"],["daily_mobility","--s4"],["splitboard_extras","--line"]].forEach(([key,col])=>{
-    const s=S[key];if(!s)return;
-    const c=card(g,key==="splitboard_extras"?"":"c4",s.frequency,s.title,null,null);
-    c.style.borderTop="3px solid "+css(col);(s.exercises||[]).forEach(x=>exRow(c,x));
-    if(key==="daily_mobility"&&W.mobility_menu)mobilityMenu(c,W.mobility_menu);});
+  [["s1_legs","--good"],["s2_power","--s1"],["splitboard_extras","--line"]].forEach(([key,col])=>strengthSession(g,W,S[key],key,col,key==="splitboard_extras"?"":"c6"));
   if(!Object.keys(S).length)emptyState(card(g,"",null,"Strength",null,null),"No strength sessions in the plan yet.");
 }
 
