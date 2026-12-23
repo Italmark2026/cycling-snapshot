@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-23T13:10:51+01:00",
+  "generated_at": "2026-12-23T20:34:19+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -173,6 +173,45 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21445995024",
+      "date": "2026-12-23",
+      "name": "Zwift - Pre-Race With Spin-Ups",
+      "km": 20.4,
+      "elev_m": 225,
+      "hours": 0.76,
+      "np": 139,
+      "intensity": 0.65,
+      "tss": 32,
+      "avg_hr": 112,
+      "w_per_kg_np": 1.69,
+      "temp_c": null,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 169
+        },
+        {
+          "label": "5m",
+          "w": 153
+        },
+        {
+          "label": "10m",
+          "w": 153
+        },
+        {
+          "label": "20m",
+          "w": 153
+        },
+        {
+          "label": "30m",
+          "w": 147
+        }
+      ],
+      "flags": [],
+      "indoor": true,
+      "meter": "Kickr"
+    },
     {
       "id": "21398957647",
       "date": "2026-12-19",
@@ -702,49 +741,6 @@
         {
           "label": "1h",
           "w": 149
-        }
-      ],
-      "flags": [],
-      "indoor": null,
-      "meter": null
-    },
-    {
-      "id": "20790634064",
-      "date": "2026-10-30",
-      "name": "Zwift - Steady Zone 2 Block",
-      "km": 29.4,
-      "elev_m": 189,
-      "hours": 1.01,
-      "np": 147,
-      "intensity": 0.63,
-      "tss": 40,
-      "avg_hr": 122,
-      "w_per_kg_np": 1.79,
-      "temp_c": null,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 155
-        },
-        {
-          "label": "5m",
-          "w": 155
-        },
-        {
-          "label": "10m",
-          "w": 155
-        },
-        {
-          "label": "20m",
-          "w": 155
-        },
-        {
-          "label": "30m",
-          "w": 154
-        },
-        {
-          "label": "1h",
-          "w": 144
         }
       ],
       "flags": [],
