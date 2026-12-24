@@ -2396,7 +2396,7 @@ function pzOf(w){const b=A.power_zone_bounds||[];const i=b.findIndex(x=>w<=x);re
 function ladW(s,lad){return s.target_w==null?null:Math.round(s.target_w*A.ftp/(lad.anchor_ftp||A.ftp));}
 function zonesCard(g,L){
   const b=A.power_zone_bounds||[];if(!b.length)return;
-  const c=card(g,"c6","FTP "+A.ftp+" W · same as Zwift and Strava","Your power zones",null,null);
+  const c=card(g,"c6","FTP "+A.ftp+" W · Zwift ramp 28 Nov · Strava's zones","Your power zones",null,null);
   const at=PZ_NAMES.map(()=>[]);
   ["threshold","tempo","vo2"].forEach(k=>{const lad=L[k];if(!lad)return;const by={};
     (lad.steps||[]).forEach(s=>{const w=ladW(s,lad);if(w!=null)(by[pzOf(w)]=by[pzOf(w)]||[]).push(s.id);});
@@ -2522,7 +2522,7 @@ function seasonTargets(g,W){
     if(T.events&&T.events.length){const w=el("div","scroll-x");
       w.appendChild(leftCols(mkTable(["Event","Date","Target"],T.events.map(e=>[e.name,dfmtY(e.date),e.target])),[2]));side.appendChild(w);}
     if(T.ftp_path&&T.ftp_path.length){const w=el("div","scroll-x");
-      w.appendChild(leftCols(mkTable(["FTP path","Date","Note"],[[(M.athlete&&M.athlete.ftp?M.athlete.ftp:"–")+" W","Today","last test: Kickr ramp, 28 Nov"]].concat(T.ftp_path.map(f=>[String(f.ftp)+" W",dfmtY(f.date),f.note||""]))),[2]));side.appendChild(w);}
+      w.appendChild(leftCols(mkTable(["FTP path","Date","Note"],[[(M.athlete&&M.athlete.ftp?M.athlete.ftp:"–")+" W","Today","Zwift ramp test, 28 Nov"]].concat(T.ftp_path.map(f=>[String(f.ftp)+" W",dfmtY(f.date),f.note||""]))),[2]));side.appendChild(w);}
     if(T.benchmarks&&T.benchmarks.length){const w=el("div","scroll-x");
       w.appendChild(leftCols(mkTable(["Benchmark","2026","Target"],T.benchmarks.map(b=>[b.name,b.baseline,b.target])),[1]));side.appendChild(w);}
     [T.stops_note,T.winter_floor].filter(Boolean).forEach(t=>{const n=el("div","note",t);n.style.marginTop="8px";c.appendChild(n);});}
@@ -2721,7 +2721,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="7b30cd00b68d642c";
+<script>var BUILD_STAMP="1926c72cf64a38f5";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
