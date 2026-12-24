@@ -2372,7 +2372,7 @@ function vTravel(v){
 }
 
 /* ============ WINTER ============ */
-const RESULT_CHIP={advance:["good","advance"],repeat:["ice","repeat"],miss:["warn","miss"],reride:["mute","re-ride"]};
+const RESULT_CHIP={advance:["good","advance"],repeat:["ice","repeat"],miss:["warn","miss"],reride:["mute","re-ride"],hold:["good","clean hold"]};
 function isoMinus(iso,days){return new Date(new Date(iso+"T00:00:00Z")-days*864e5).toISOString().slice(0,10);}
 /* Mean of a body measure (weight_kg, body_fat_pct, or the derived lean_kg) over the first window in
    `wins` (days, ending on iso) that holds a reading; failing that the latest reading within 21 days
@@ -2390,6 +2390,27 @@ function leftCols(t,idx){t.querySelectorAll("tr").forEach(tr=>idx.forEach(i=>{co
   if(c){c.style.textAlign="left";c.style.whiteSpace="normal";}}));return t;}
 function vItems(c,items){(items||[]).forEach(s=>{const d=el("div","v-item");
   d.appendChild(el("div","t",s.t));d.appendChild(el("div","why",s.why));c.appendChild(d);});}
+/* Power zones off A.power_zone_bounds (same bounds as Strava and Zwift's FTP), so ladder steps carry their true zone. */
+const PZ_NAMES=["Active recovery","Endurance","Tempo","Threshold","VO2 max","Anaerobic","Neuromuscular"];
+function pzOf(w){const b=A.power_zone_bounds||[];const i=b.findIndex(x=>w<=x);return i<0?b.length:i;}
+function ladW(s,lad){return s.target_w==null?null:Math.round(s.target_w*A.ftp/(lad.anchor_ftp||A.ftp));}
+function zonesCard(g,L){
+  const b=A.power_zone_bounds||[];if(!b.length)return;
+  const c=card(g,"c6","FTP "+A.ftp+" W · same as Zwift and Strava","Your power zones",null,null);
+  const at=PZ_NAMES.map(()=>[]);
+  ["threshold","tempo","vo2"].forEach(k=>{const lad=L[k];if(!lad)return;const by={};
+    (lad.steps||[]).forEach(s=>{const w=ladW(s,lad);if(w!=null)(by[pzOf(w)]=by[pzOf(w)]||[]).push(s.id);});
+    Object.keys(by).forEach(z=>{const ids=by[z];const all=(lad.steps||[]).map(s=>s.id),run=all.indexOf(ids[ids.length-1])-all.indexOf(ids[0])===ids.length-1;
+      at[z].push(ids.length>2&&run?ids[0]+"–"+ids[ids.length-1]:ids.join(", "));});});
+  const t=mkTable(["Zone","Watts","% FTP","Ladder steps"],PZ_NAMES.map((n,i)=>{
+    const lo=i?b[i-1]+1:0,hi=b[i];
+    return["Z"+(i+1)+" "+n,i===0?"≤ "+hi:hi==null?lo+"+":lo+"–"+hi,
+      i===0?"≤ "+Math.round(hi/A.ftp*100):hi==null?Math.round(lo/A.ftp*100)+"+":Math.round(lo/A.ftp*100)+"–"+Math.round(hi/A.ftp*100),
+      at[i].join(" · ")||"–"];}));
+  const w=el("div","scroll-x");w.appendChild(leftCols(t,[0,3]));c.appendChild(w);
+  if(WINTER.zone_note){const d=el("details","day flat"),sm=el("summary");d.style.marginTop="8px";
+    sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt","How to read these"));d.appendChild(sm);
+    d.appendChild(el("div","body",WINTER.zone_note));c.appendChild(d);}}
 function ladderCard(g,lad){
   const c=card(g,"c6",lad.meter,lad.title+" ladder",null,null);
   const steps=lad.steps||[],ci=Math.max(0,steps.findIndex(s=>s.id===lad.current));
@@ -2397,14 +2418,14 @@ function ladderCard(g,lad){
   if(lad.opens_when&&!hist.length){const n=el("div","note","Opens when "+lad.opens_when+".");n.style.color="var(--warn)";c.appendChild(n);}
   if(lad.pace_note)c.appendChild(el("div","note",lad.pace_note));
   if(hist.length){const row=el("div","chiprow");
-    hist.slice(-6).forEach(h=>{const rc=RESULT_CHIP[h.result]||["mute",h.result];
+    hist.slice(-3).forEach(h=>{const rc=RESULT_CHIP[h.result]||["mute",h.result];
       const ch=chip(rc[0],dfmt(h.date)+" · "+h.step+" · "+rc[1]+(h.room_band?" · "+h.room_band:""));
       if(h.note)ch.title=h.note;row.appendChild(ch);});c.appendChild(row);}
   const mkRow=(s,i)=>{
     const r=el("div","lad-row"+(i===ci?" cur":i<ci?" done":""));
     r.appendChild(el("span","lid",s.id));r.appendChild(el("span","lses",s.session));
-    if(s.target_w!=null){const w=Math.round(s.target_w*A.ftp/(lad.anchor_ftp||A.ftp));
-      r.appendChild(el("span","lw",(s.reps_s?"":"~")+w+" W"));}
+    if(s.target_w!=null){const w=ladW(s,lad);
+      r.appendChild(el("span","lw",(s.reps_s?"":"~")+w+" W · Z"+(pzOf(w)+1)+" · "+Math.round(w/A.ftp*100)+"%"));}
     if(i===ci)r.appendChild(chip("rosa","current"));else if(i<ci)r.appendChild(el("span","lw","✓"));
     if(s.anchor)r.appendChild(el("div","lan",s.anchor));
     return r;};
@@ -2427,7 +2448,7 @@ function vLadders(v){
   const LK=["threshold","tempo","vo2","sprint"].filter(k=>L[k]);
   subTabs(v,"ladders",[
     /* one sub-tab per ladder */
-    ...LK.map((k,i)=>({id:k,label:(L[k].title||k),col:["--rosa","--ice","--s5","--s3"][i%4],render:g=>ladderCard(g,L[k])})),
+    ...LK.map((k,i)=>({id:k,label:(L[k].title||k),col:["--rosa","--ice","--s5","--s3"][i%4],render:g=>{ladderCard(g,L[k]);if(k!=="sprint")zonesCard(g,L);}})),
     {id:"none",label:"Ladders",show:!LK.length,render:g=>emptyState(card(g,"",null,"Ladders",null,null),"No ladders in the plan yet.")},
     {id:"scoring",label:"Earn the step",col:"--s5",show:!!(W.ladder_rules&&W.ladder_rules.length),render:g=>ladderRules(g,W)},
     {id:"room",label:"The room",col:"--ice",show:!!(W.room_bands||(W.room_levers&&W.room_levers.length)),render:g=>ladderRoom(g,W)}
@@ -2501,7 +2522,7 @@ function seasonTargets(g,W){
     if(T.events&&T.events.length){const w=el("div","scroll-x");
       w.appendChild(leftCols(mkTable(["Event","Date","Target"],T.events.map(e=>[e.name,dfmtY(e.date),e.target])),[2]));side.appendChild(w);}
     if(T.ftp_path&&T.ftp_path.length){const w=el("div","scroll-x");
-      w.appendChild(leftCols(mkTable(["FTP path","Date","Note"],[[(M.athlete&&M.athlete.ftp?M.athlete.ftp:"–")+" W","Today","Kickr ramp, 28 Nov"]].concat(T.ftp_path.map(f=>[String(f.ftp)+" W",dfmtY(f.date),f.note||""]))),[2]));side.appendChild(w);}
+      w.appendChild(leftCols(mkTable(["FTP path","Date","Note"],[[(M.athlete&&M.athlete.ftp?M.athlete.ftp:"–")+" W","Today","last test: Kickr ramp, 28 Nov"]].concat(T.ftp_path.map(f=>[String(f.ftp)+" W",dfmtY(f.date),f.note||""]))),[2]));side.appendChild(w);}
     if(T.benchmarks&&T.benchmarks.length){const w=el("div","scroll-x");
       w.appendChild(leftCols(mkTable(["Benchmark","2026","Target"],T.benchmarks.map(b=>[b.name,b.baseline,b.target])),[1]));side.appendChild(w);}
     [T.stops_note,T.winter_floor].filter(Boolean).forEach(t=>{const n=el("div","note",t);n.style.marginTop="8px";c.appendChild(n);});}
@@ -2700,7 +2721,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="e046038c7a51b4c2";
+<script>var BUILD_STAMP="7b30cd00b68d642c";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
