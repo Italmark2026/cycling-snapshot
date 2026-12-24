@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-24T16:59:45+01:00",
+  "generated_at": "2026-12-24T17:23:24+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -33,7 +33,7 @@
       "watts": 217,
       "reference": "Kickr",
       "tested": "2026-11-28",
-      "note": "matched to the Zwift profile and Strava — not a new test; last test 28 Nov",
+      "note": "Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks",
       "w_per_kg": 2.64,
       "history": [
         {
@@ -70,14 +70,8 @@
         },
         {
           "date": "2026-11-28",
-          "ftp": 215,
-          "note": "Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks"
-        },
-        {
-          "date": "2026-12-24",
           "ftp": 217,
-          "kind": "aligned",
-          "note": "matched to the Zwift profile and Strava — not a new test; last test 28 Nov"
+          "note": "Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks"
         }
       ]
     },
@@ -226,8 +220,8 @@
       "elev_m": 225,
       "hours": 0.76,
       "np": 139,
-      "intensity": 0.65,
-      "tss": 32,
+      "intensity": 0.64,
+      "tss": 31,
       "avg_hr": 112,
       "w_per_kg_np": 1.69,
       "temp_c": null,
@@ -265,8 +259,8 @@
       "elev_m": 210,
       "hours": 0.69,
       "np": 170,
-      "intensity": 0.79,
-      "tss": 43,
+      "intensity": 0.78,
+      "tss": 42,
       "avg_hr": 134,
       "w_per_kg_np": 2.07,
       "temp_c": 20.8,
@@ -343,8 +337,8 @@
       "elev_m": 305,
       "hours": 0.96,
       "np": 165,
-      "intensity": 0.77,
-      "tss": 57,
+      "intensity": 0.76,
+      "tss": 55,
       "avg_hr": 134,
       "w_per_kg_np": 2.0,
       "temp_c": 20.2,
@@ -382,7 +376,7 @@
       "elev_m": 219,
       "hours": 1.0,
       "np": 133,
-      "intensity": 0.62,
+      "intensity": 0.61,
       "tss": 38,
       "avg_hr": 115,
       "w_per_kg_np": 1.62,
@@ -425,7 +419,7 @@
       "elev_m": 188,
       "hours": 0.81,
       "np": 144,
-      "intensity": 0.67,
+      "intensity": 0.66,
       "tss": 36,
       "avg_hr": 113,
       "w_per_kg_np": 1.75,
@@ -464,7 +458,7 @@
       "elev_m": 73,
       "hours": 0.43,
       "np": 174,
-      "intensity": 0.81,
+      "intensity": 0.8,
       "tss": 28,
       "avg_hr": 106,
       "w_per_kg_np": 2.11,
@@ -753,8 +747,8 @@
   "flags": [
     {
       "kind": "ftp_provisional",
-      "detail": "FTP 215 W (Kickr) was set by a ramp test on 2026-11-28: “Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks”. A ramp test over-reads sustained threshold — treat as provisional for threshold pacing.",
-      "source": "config/athlete.yaml → ftp_history (last test)"
+      "detail": "FTP 217 W (Kickr) was set by a ramp test on 2026-11-28: “Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks”. A ramp test over-reads sustained threshold — treat as provisional for threshold pacing.",
+      "source": "config/athlete.yaml → ftp_history[-1]"
     },
     {
       "kind": "ftp_retest_pending",
