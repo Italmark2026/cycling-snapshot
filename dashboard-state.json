@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-24T13:11:15+01:00",
+  "generated_at": "2026-12-24T16:59:45+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -30,11 +30,11 @@
   },
   "thresholds": {
     "ftp": {
-      "watts": 215,
+      "watts": 217,
       "reference": "Kickr",
       "tested": "2026-11-28",
-      "note": "Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks",
-      "w_per_kg": 2.61,
+      "note": "matched to the Zwift profile and Strava — not a new test; last test 28 Nov",
+      "w_per_kg": 2.64,
       "history": [
         {
           "date": "2025-01-15",
@@ -72,6 +72,12 @@
           "date": "2026-11-28",
           "ftp": 215,
           "note": "Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks"
+        },
+        {
+          "date": "2026-12-24",
+          "ftp": 217,
+          "kind": "aligned",
+          "note": "matched to the Zwift profile and Strava — not a new test; last test 28 Nov"
         }
       ]
     },
@@ -173,6 +179,45 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21456126428",
+      "date": "2026-12-24",
+      "name": "Zwift - 60min Riders Choice",
+      "km": 25.1,
+      "elev_m": 256,
+      "hours": 0.96,
+      "np": 162,
+      "intensity": 0.75,
+      "tss": 54,
+      "avg_hr": 122,
+      "w_per_kg_np": 1.97,
+      "temp_c": 18.9,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 199
+        },
+        {
+          "label": "5m",
+          "w": 195
+        },
+        {
+          "label": "10m",
+          "w": 183
+        },
+        {
+          "label": "20m",
+          "w": 178
+        },
+        {
+          "label": "30m",
+          "w": 167
+        }
+      ],
+      "flags": [],
+      "indoor": true,
+      "meter": "Kickr"
+    },
     {
       "id": "21445995024",
       "date": "2026-12-23",
@@ -703,56 +748,13 @@
       "flags": [],
       "indoor": null,
       "meter": null
-    },
-    {
-      "id": "20813538131",
-      "date": "2026-11-01",
-      "name": "Zwift - Aerobic Foundation Forge",
-      "km": 48.2,
-      "elev_m": 164,
-      "hours": 1.57,
-      "np": 145,
-      "intensity": 0.62,
-      "tss": 60,
-      "avg_hr": 120,
-      "w_per_kg_np": 1.76,
-      "temp_c": null,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 150
-        },
-        {
-          "label": "5m",
-          "w": 150
-        },
-        {
-          "label": "10m",
-          "w": 150
-        },
-        {
-          "label": "20m",
-          "w": 150
-        },
-        {
-          "label": "30m",
-          "w": 150
-        },
-        {
-          "label": "1h",
-          "w": 149
-        }
-      ],
-      "flags": [],
-      "indoor": null,
-      "meter": null
     }
   ],
   "flags": [
     {
       "kind": "ftp_provisional",
       "detail": "FTP 215 W (Kickr) was set by a ramp test on 2026-11-28: “Zwift ramp test, Kickr — first test since July, after the US trip and the London gym weeks”. A ramp test over-reads sustained threshold — treat as provisional for threshold pacing.",
-      "source": "config/athlete.yaml → ftp_history[-1]"
+      "source": "config/athlete.yaml → ftp_history (last test)"
     },
     {
       "kind": "ftp_retest_pending",
