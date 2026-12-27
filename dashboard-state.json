@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-27T07:47:27+01:00",
+  "generated_at": "2026-12-27T13:12:01+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -173,6 +173,50 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21482596666",
+      "date": "2026-12-27",
+      "name": "Zwift - Double Sweet Anchor",
+      "km": 32.7,
+      "elev_m": 351,
+      "hours": 1.2,
+      "np": 160,
+      "intensity": 0.74,
+      "tss": 65,
+      "avg_hr": 123,
+      "w_per_kg_np": 1.94,
+      "temp_c": null,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 180
+        },
+        {
+          "label": "5m",
+          "w": 180
+        },
+        {
+          "label": "10m",
+          "w": 180
+        },
+        {
+          "label": "20m",
+          "w": 180
+        },
+        {
+          "label": "30m",
+          "w": 170
+        },
+        {
+          "label": "1h",
+          "w": 161
+        }
+      ],
+      "flags": [],
+      "indoor": null,
+      "meter": null,
+      "work_kind": "intervals"
+    },
     {
       "id": "21456126428",
       "date": "2026-12-24",
@@ -703,45 +747,6 @@
       "flags": [],
       "indoor": true,
       "meter": "Kickr"
-    },
-    {
-      "id": "20921187825",
-      "date": "2026-11-09",
-      "name": "Wattbike ride",
-      "km": 20.9,
-      "elev_m": 0,
-      "hours": 0.75,
-      "np": 148,
-      "intensity": 0.63,
-      "tss": 30,
-      "avg_hr": 124,
-      "w_per_kg_np": 1.8,
-      "temp_c": null,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 169
-        },
-        {
-          "label": "5m",
-          "w": 160
-        },
-        {
-          "label": "10m",
-          "w": 158
-        },
-        {
-          "label": "20m",
-          "w": 155
-        },
-        {
-          "label": "30m",
-          "w": 155
-        }
-      ],
-      "flags": [],
-      "indoor": null,
-      "meter": null
     }
   ],
   "flags": [
