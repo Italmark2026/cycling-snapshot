@@ -542,7 +542,7 @@ a.xlink,button.xlink{font-family:"JetBrains Mono",monospace;font-size:11px;lette
 // build time (Artifact build) or later at runtime (web build, after the
 // encrypted payload is decrypted in the browser). Same code either way.
 function __BOOT__(DATA){
-const M=DATA.m,N=DATA.n||{headline:"",story:[],panel_notes:{},actions:[]},PLAN=DATA.plan||{weeks:[],phases:[]},COACH=DATA.coach||{},TRAVEL=DATA.travel||{},WINTER=DATA.winter||{};
+const M=DATA.m,N=DATA.n||{headline:"",story:[],panel_notes:{},actions:[]},PLAN=DATA.plan||{weeks:[],phases:[]},COACH=DATA.coach||{},TRAVEL=DATA.travel||{},WINTER=DATA.winter||{},ZWIFT=DATA.zwift||{workouts:[]};
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const NS="http://www.w3.org/2000/svg";
 const fmtN=(v,d=0)=>v==null?"–":Number(v).toLocaleString("en-GB",{maximumFractionDigits:d,minimumFractionDigits:0});
@@ -1246,7 +1246,9 @@ function pathAt(field,iso){
   const cps=(WINTER.checkpoints||[]).filter(k=>k&&k.date&&k[field]!=null).sort((a,b)=>a.date<b.date?-1:1);
   const next=cps.find(k=>k.date>=iso);if(!next)return null;
   let prev=cps.filter(k=>k.date<iso).pop();
-  const gb=WINTER.goal_baseline;
+  /* ctl_reset: the CTL path was re-set on that date and restarts from the CTL he had */
+  const gb=WINTER.goal_baseline,rs=field==="ctl"?WINTER.ctl_reset:null;
+  if(rs&&rs.date<=iso&&(!prev||prev.date<rs.date))prev=rs;
   if(!prev&&gb&&gb.date&&gb[field]!=null)prev={date:gb.date,[field]:gb[field]};
   let target=next[field];
   if(prev&&next.date>prev.date){
@@ -1258,6 +1260,8 @@ function pathPoints(field){
   const pts=[],gb=WINTER.goal_baseline;
   if(gb&&gb.date&&gb[field]!=null)pts.push({date:gb.date,v:gb[field]});
   (WINTER.checkpoints||[]).forEach(k=>{if(k&&k.date&&k[field]!=null)pts.push({date:k.date,v:k[field]});});
+  const rs=field==="ctl"?WINTER.ctl_reset:null;
+  if(rs)return[{date:rs.date,v:rs.ctl}].concat(pts.filter(p=>p.date>rs.date).sort((a,b)=>a.date<b.date?-1:1));
   return pts.sort((a,b)=>a.date<b.date?-1:1);}
 function pathValue(pts,iso){
   if(pts.length<2||iso<pts[0].date||iso>pts[pts.length-1].date)return null;
@@ -1418,7 +1422,7 @@ function wgEngine(host,g){
   if(cur&&hasNum(cur.ctl)){
     if(pc)cls=Math.abs(cur.ctl-pc.target)<=2?"good":Math.abs(cur.ctl-pc.target)<=4?"warn":"bad";
     const nxCtl=tgt!=null?tgt:(pc?pc.next.ctl:null),nxDate=tDate||(pc?pc.next.date:null);
-    wgHead(p,"CTL now",f1(cur.ctl),cls,[joinBits([nxCtl!=null&&nxDate?"→ ~"+fmtN(nxCtl,1)+" by "+dfmt(nxDate):null,
+    wgHead(p,"CTL now",f1(cur.ctl),cls,[joinBits([nxCtl!=null&&nxDate?"→ ~"+fmtN(nxCtl,1)+" by "+dfmt(nxDate)+(hasNum(g.stretch_ctl)?" (stretch "+fmtN(g.stretch_ctl)+"+)":""):null,
       pc?"path today "+fmtN(pc.target,1):null])]);}
   /* the season: this winter's CTL, the target path, and last winter laid over it */
   if(g.season_start&&tDate&&tDate>g.season_start){
@@ -1452,8 +1456,8 @@ function wgEngine(host,g){
   if(thr&&thr.current){
     const stp=(thr.steps||[]).find(s=>s.id===thr.current),hist=thr.history||[],lh=hist[hist.length-1];
     const w=(stp&&stp.target_w!=null)?Math.round(stp.target_w*A.ftp/(thr.anchor_ftp||A.ftp)):null;
-    wgMetric(subs,"Quality",esc(thr.current),"good",
-      [joinBits([stp&&stp.session,w!=null&&isFinite(w)?w+" W":null,lh&&lh.result?"last: "+lh.result:null])]);}
+    wgMetric(subs,"Threshold guide",esc(thr.current),"good",
+      [joinBits([stp&&stp.session,w!=null&&isFinite(w)?w+" W":null])]);}
   p.setStatus(cls);
   if(!subs.children.length)subs.remove();}
 function winterGoals(v){
@@ -1609,7 +1613,7 @@ function vOverview(v){
     const ct=currentWeek();
     const rows=[
       ["Plan",np?("Next up: "+np.title):"—"],
-      thr&&thr.current?["Ladders","Threshold ladder at "+thr.current]:null,
+      thr&&thr.current?["Ladders","Threshold guide at "+thr.current]:null,
       ["Body",M.health.present?joinBits([hv?"HRV "+hv.v+" ms":null,rh?"RHR "+rh.v:null,wS?fmtN(wS.v,1)+" kg":null,
         M.health.days_stale>=1?"last-known "+dfmt(M.health.last_date):null]):"Garmin feed not connected"],
       ["Load","CTL "+fmtN(cur.ctl)+" · TSB "+(cur.tsb>0?"+":"")+fmtN(cur.tsb)+" · week "+fmtN(wk.tss)+" TSS"+(ct&&ct.tss_target!=null?" vs "+ct.tss_target+" target":"")],
@@ -1677,7 +1681,10 @@ function vPlan(v){
     const c=plain?scard(g,"",w.phase,w.label,sumTxt):ccard(g,"",w.phase,w.label,sumTxt,"wk-"+(w.start||wi),open);
     (plain?c:ccEl(c)).style.borderTop="3px solid "+(isCur?css("--rosa"):css("--line"));
     const hdr=el("div");hdr.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px";
-    hdr.appendChild(chip("ice","Target ~"+w.tss_target+" TSS"));
+    if(w.tss_must!=null){hdr.appendChild(chip("rosa","Musts ~"+w.tss_must));
+      if(w.tss_target>w.tss_must)hdr.appendChild(chip("ice","Target ~"+w.tss_target+" TSS"));
+      if(w.tss_stretch>w.tss_target)hdr.appendChild(chip("mute","Stretch ~"+w.tss_stretch));}
+    else hdr.appendChild(chip("ice","Target ~"+w.tss_target+" TSS"));
     const act=wkAct[w.start];
     if(act!=null)hdr.appendChild(chip(act>=w.tss_target*.8?"good":"mute","Actual "+fmtN(act)+" TSS"));
     c.appendChild(hdr);
@@ -1708,21 +1715,22 @@ function vPlan(v){
       const sm=el("summary");
       sm.appendChild(el("span","caret","▸"));
       const pr=(s.priority||3);
-      sm.appendChild(el("span","dd",pr===1?"KEY":pr===2?(s.type==="strength"?"STRENGTH":(s.duration_min&&s.duration_min<90?"Z2":"LONG")):"OPT"));
+      sm.appendChild(el("span","dd",s.tier?s.tier.toUpperCase():pr===1?"KEY":pr===2?(s.type==="strength"?"STRENGTH":(s.duration_min&&s.duration_min<90?"Z2":"LONG")):"OPT"));
       sm.appendChild(el("span","dt",s.title));
       sm.appendChild(el("span","lane"+(/★/.test(s.lane||"")?" star":""),s.where||s.lane||""));
-      if(s.tss)sm.appendChild(el("span","dtss","~"+s.tss+" TSS"+(s.duration_min?" · "+s.duration_min+" min":"")));
+      if(s.tss)sm.appendChild(el("span","dtss","~"+s.tss+" TSS"+(s.bike_min?" · "+(s.format?s.format+": ":"")+"bike "+s.bike_min.join("–")+" + strength "+s.strength_min.join("–")+" min":s.duration_min?" · "+s.duration_min+" min":"")));
       let chipCls="ice",chipTxt="to do";
       if(s.status==="done"){chipCls="good";chipTxt="done"+(s.done_date?" "+dfmt(s.done_date):"");}
       else if(s.status==="partial"){chipCls="warn";chipTxt="partial";}
       else if(s.status==="skipped"){chipCls="mute";chipTxt="not done";}
-      else if(pr===3){chipCls="mute";chipTxt="optional";}
+      else if(pr===3){chipCls="mute";chipTxt=s.tier==="target"?"to do":"optional";}
       sm.appendChild(chip(chipCls,chipTxt));
       if(s.status==="skipped"||pr===3)sm.style.opacity="0.72";
       det.appendChild(sm);
       const body=el("div","body",s.detail||"");det.appendChild(body);
       if(s.note){const nn=el("div");nn.style.cssText="margin-top:6px;color:var(--mute);font-size:12.5px";
         nn.textContent="↳ "+s.note;body.appendChild(nn);}
+      if(s.zwift)zwiftChoices(body,s);
       if(s.prescription)renderPrescription(body,s.prescription);
       host.appendChild(det);});
     if(w.note){const n=el("div","note");n.textContent="◆ "+w.note;n.style.color="var(--warn)";c.appendChild(n);}};
@@ -1768,6 +1776,21 @@ function vPlan(v){
     {id:"earlier",label:"Earlier weeks",col:"--line",n:past.length,show:past.length>0,render:g=>past.slice().reverse().forEach(w=>weekCard(g,w,false,false))}
   ]);
 }
+
+/* a bike session's brief and the three Zwift workouts that fit it (library: data/coach/zwift_workouts.json) */
+function zwiftChoices(host,s){
+  const z=s.zwift,b=z.brief,lib={};(ZWIFT.workouts||[]).forEach(w=>lib[w.id]=w);
+  const wrap=el("div");wrap.style.cssText="margin-top:10px;border-top:1px solid var(--line2);padding-top:9px";
+  const line=(k,t)=>{const p=el("div");p.style.marginBottom="5px";const x=el("strong");x.textContent=k+" ";p.appendChild(x);
+    p.appendChild(document.createTextNode(t));wrap.appendChild(p);return p;};
+  line("Brief",joinBits([b.purpose,b.work,b.watts,"~"+b.tss+" TSS","up to "+b.max_min+" min"]));
+  const row=(k,label)=>{const w=lib[k.id];if(!w)return;const p=line(label,"");
+    const a=el("a");a.href=w.url;a.target="_blank";a.rel="noopener";a.textContent=w.name;p.appendChild(a);
+    p.appendChild(document.createTextNode(" · "+w.collection+" · "+w.listed_min+" min · "+w.listed_tss+" TSS. "+k.why+"."));};
+  z.picks.forEach((k,i)=>row(k,"Zwift "+(i+1)));
+  if(z.long_bike)row(z.long_bike,"Long bike swap");
+  if(ZWIFT.note){const n=el("div",null,ZWIFT.note);n.style.cssText="color:var(--mute);font-size:12.5px";wrap.appendChild(n);}
+  host.appendChild(wrap);}
 
 function renderPrescription(container,p){
   const wrap=el("div");wrap.style.cssText="margin-top:11px;border-top:1px solid var(--line2);padding-top:10px";
@@ -2372,7 +2395,7 @@ function vTravel(v){
 }
 
 /* ============ WINTER ============ */
-const RESULT_CHIP={advance:["good","advance"],repeat:["ice","repeat"],miss:["warn","miss"],reride:["mute","re-ride"],hold:["good","clean hold"]};
+const RESULT_CHIP={advance:["good","advance"],repeat:["ice","repeat"],miss:["warn","miss"],reride:["mute","re-ride"],hold:["good","clean hold"],held:["good","watts held"],missed:["warn","watts missed"]};
 function isoMinus(iso,days){return new Date(new Date(iso+"T00:00:00Z")-days*864e5).toISOString().slice(0,10);}
 /* Mean of a body measure (weight_kg, body_fat_pct, or the derived lean_kg) over the first window in
    `wins` (days, ending on iso) that holds a reading; failing that the latest reading within 21 days
@@ -2412,7 +2435,7 @@ function zonesCard(g,L){
     sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt","How to read these"));d.appendChild(sm);
     d.appendChild(el("div","body",WINTER.zone_note));c.appendChild(d);}}
 function ladderCard(g,lad){
-  const c=card(g,"c6",lad.meter,lad.title+" ladder",null,null);
+  const c=card(g,"c6",lad.meter,lad.title+" watts guide",null,null);
   const steps=lad.steps||[],ci=Math.max(0,steps.findIndex(s=>s.id===lad.current));
   const hist=lad.history||[];
   if(lad.opens_when&&!hist.length){const n=el("div","note","Opens when "+lad.opens_when+".");n.style.color="var(--warn)";c.appendChild(n);}
@@ -2450,14 +2473,14 @@ function vLadders(v){
     /* one sub-tab per ladder */
     ...LK.map((k,i)=>({id:k,label:(L[k].title||k),col:["--rosa","--ice","--s5","--s3"][i%4],render:g=>{ladderCard(g,L[k]);if(k!=="sprint")zonesCard(g,L);}})),
     {id:"none",label:"Ladders",show:!LK.length,render:g=>emptyState(card(g,"",null,"Ladders",null,null),"No ladders in the plan yet.")},
-    {id:"scoring",label:"Earn the step",col:"--s5",show:!!(W.ladder_rules&&W.ladder_rules.length),render:g=>ladderRules(g,W)},
+    {id:"scoring",label:"How to use the watts",col:"--s5",show:!!(W.ladder_rules&&W.ladder_rules.length),render:g=>ladderRules(g,W)},
     {id:"room",label:"The room",col:"--ice",show:!!(W.room_bands||(W.room_levers&&W.room_levers.length)),render:g=>ladderRoom(g,W)}
   ]);
 }
 function ladderRules(g,W){
   {
-    const c=scard(g,"","how a session is scored","Earn the step",
-      plural(W.ladder_rules.length,"rule")+" · power first, heart rate judged against the room");
+    const c=scard(g,"","what the ladders are for","How to use the watts",
+      plural(W.ladder_rules.length,"rule")+" · watts and what was left in the tank");
     vItems(c,W.ladder_rules);
     if(W.evidence&&W.evidence.length){const d=el("details","day");const sm=el("summary");
       sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt","The summer evidence these rules come from"));
@@ -2468,11 +2491,10 @@ function ladderRules(g,W){
 function ladderRoom(g,W){
   if(W.room_bands){const rb=W.room_bands;
     const keys=["cool","typical","hard"].filter(k=>rb[k]);
-    const sm=keys.filter(k=>rb[k].allowance_bpm!=null).map(k=>k+" +"+rb[k].allowance_bpm).join(" · ");
-    const c=scard(g,"c6",W.room_kicker||null,"The room",sm?sm+" bpm":null);
+    const c=scard(g,"c6",W.room_kicker||null,"The room",null);
     if(W.room_note)c.appendChild(el("div","note",W.room_note));
-    const w=el("div","scroll-x");w.appendChild(leftCols(mkTable(["Band","Room","Drift allowed"],
-      keys.map(k=>[rb[k].label,rb[k].desc,"+"+rb[k].allowance_bpm+" bpm"])),[1]));c.appendChild(w);
+    const w=el("div","scroll-x");w.appendChild(leftCols(mkTable(["Band","Room"],
+      keys.map(k=>[rb[k].label,rb[k].desc])),[1]));c.appendChild(w);
     if(rb.unlogged_desc){const n=el("div","note",rb.unlogged_desc);n.style.marginTop="6px";c.appendChild(n);}
     if(rb.provisional_note){const n=el("div","note",rb.provisional_note);n.style.marginTop="6px";c.appendChild(n);}}
   if(W.room_levers&&W.room_levers.length){
@@ -2555,7 +2577,9 @@ function seasonWeek(g,W){
   if(W.week_template&&W.week_template.length){
     const c=scard(g,"c8",null,"The winter week",W.week_kicker||null);
     const w=el("div","scroll-x");w.appendChild(leftCols(mkTable(["Slot","What","Time","TSS"],
-      W.week_template.map(r=>[r.slot,r.what,r.dur,r.tss])),[1]));c.appendChild(w);}
+      W.week_template.map(r=>[r.slot,r.what,r.dur,r.tss])),[1]));c.appendChild(w);
+    if(W.session_formats){const f=el("div","scroll-x");f.style.marginTop="10px";f.appendChild(leftCols(mkTable(["Hard-day format","Bike","Strength","When"],
+      W.session_formats.map(r=>[r.label,r.bike,r.strength,r.when])),[3]));c.appendChild(f);}}
   if(W.week_rules&&W.week_rules.length){
     const c=card(g,"c4",null,"The rules of the week",null,null);
     vItems(c,W.week_rules);}
@@ -2629,7 +2653,10 @@ function strengthSession(g,W,s,key,col,cls){
   if(!s)return;
   const n=(s.exercises||[]).length;
   const c=ccard(g,cls,null,s.title,joinBits([s.frequency,n?plural(n,"exercise"):null]),key,false);
-  ccEl(c).style.borderTop="3px solid "+css(col);(s.exercises||[]).forEach(x=>exRow(c,x));
+  ccEl(c).style.borderTop="3px solid "+css(col);
+  (s.short||[]).forEach(x=>{const p=el("div","note");const b=el("strong");b.textContent=x.label+": ";p.appendChild(b);
+    p.appendChild(document.createTextNode(x.what));c.appendChild(p);});
+  (s.exercises||[]).forEach(x=>exRow(c,x));
   if(key==="daily_mobility"&&W.mobility_menu)mobilityMenu(c,W.mobility_menu);}
 function strengthSessions(g,W,S,TS){
   [["s1_legs","--good"],["s2_power","--s1"],["splitboard_extras","--line"]].forEach(([key,col])=>strengthSession(g,W,S[key],key,col,key==="splitboard_extras"?"":"c6"));
@@ -2721,7 +2748,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="bf3b35f75e1758ff";
+<script>var BUILD_STAMP="c6fc828c5d802d22";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
