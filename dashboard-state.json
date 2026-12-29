@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-29T13:11:20+01:00",
+  "generated_at": "2026-12-29T16:57:03+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -185,7 +185,7 @@
       "tss": 65,
       "avg_hr": 123,
       "w_per_kg_np": 1.94,
-      "temp_c": null,
+      "temp_c": 19.6,
       "best_efforts": [
         {
           "label": "1m",
@@ -213,8 +213,8 @@
         }
       ],
       "flags": [],
-      "indoor": null,
-      "meter": null,
+      "indoor": true,
+      "meter": "Kickr",
       "work_kind": "intervals"
     },
     {
