@@ -312,6 +312,22 @@ table.data tr:hover td{background:var(--panel2)}
 .wgoal.use{--wg:var(--s4)}.wgoal.eng{--wg:var(--s1)}
 .wg-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px}
 .wg-top .eyebrow{color:var(--wg,var(--mute))}
+/* goal status pill: a button on Today (opens the page that explains it), a plain marker there */
+button.chip.pill{cursor:pointer;min-height:30px;padding-left:12px;padding-right:12px;font-weight:600}
+button.chip.pill::after{content:" ›"}
+button.chip.pill:hover{filter:brightness(1.12)}
+.whyrow{display:flex;align-items:center;gap:10px}
+details.day.why .body{padding-left:14px}
+details.day.why table{margin:6px 0 8px}
+/* the coach's read: one finding per goal, what it means, what to do */
+.read-lead{font-size:18px;line-height:1.45;font-weight:600;color:var(--ink);margin:6px 0 0;max-width:80ch}
+.read-f{font-size:16px;line-height:1.45;font-weight:600;color:var(--ink);margin:10px 0 6px}
+.read-m{font-size:14px;line-height:1.6;color:var(--ink2);margin:0 0 10px}
+.read-so{font-size:14px;line-height:1.55;color:var(--ink);border-top:1px solid var(--line2);padding-top:9px;margin:0 0 8px}
+.read-so b{color:var(--ice)}
+.act-t{display:block;font-weight:600;color:var(--ink)}
+.act-w{display:block;color:var(--ink2);font-size:13.5px}
+.act-when{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ice);margin-right:8px}
 .wg-title{font-family:"Barlow Condensed";font-size:clamp(28px,3.6vw,36px);font-weight:700;line-height:1.02;margin:4px 0 0}
 .wg-subt{font-size:13.5px;color:var(--mute);line-height:1.45;margin:5px 0 0;max-width:62ch}
 .wg-head{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)}
@@ -972,6 +988,39 @@ function weekProgress(w){
   const anchors=ss.filter(key);
   return {done:anchors.filter(s=>s.status==="done").length,total:anchors.length,
           openAll:openSessions(w).length};}
+/* TSS of a whole week from the load model: bike, snow and strength, i.e. what the plan's weekly target counts.
+   (M.weekly holds rides only, and has no row for a week without one.) */
+function weekTss(start){const end=isoMinus(start,-6);
+  return loadDaily.filter(d=>d.date>=start&&d.date<=end).reduce((a,d)=>a+(d.tss||0),0);}
+/* The day's colour outranks every "what next" in the app. todayLevel() is null unless a signal is dated today. */
+function todayLevel(){const r=readinessAssess();
+  return r.present&&r.checks.some(c=>c.date===todayIso)?r.level:null;}
+const isHard=s=>!!s&&(s.type==="intervals"||s.type==="test"||s.type==="strength"||s.effort==="hard"||s.effort==="strength");
+/* FTP over the 7-day mean weight: the one W/kg the app shows */
+function wkgNow(){const w=bodyStat("weight_kg",todayIso,[7]);return w&&w.v>0?A.ftp/w.v:+A.wkg_ftp;}
+/* one line for "next up" everywhere it appears */
+function nextUpText(np){if(!np)return null;
+  if(todayLevel()==="red"&&isHard(np))return "rest or easy today (red); then "+np.title;
+  return np.title;}
+/* the coach's actions, made safe against today's card: on a red day a hard action can never read as today's */
+function coachActions(){
+  const a=(N.actions||[]).map(x=>Object.assign({},x));
+  /* written on an earlier day and not refreshed yet: "today" then means that day, and it has gone */
+  const wrote=String(N.generated_at||"").slice(0,10);
+  if(wrote&&wrote<todayIso){for(let i=a.length-1;i>=0;i--)if(a[i].when==="today")a.splice(i,1);}
+  if(todayLevel()!=="red"){a.forEach((x,i)=>x.priority=i+1);return a;}
+  const clash=a.some(x=>x.when==="today"&&isHard(x));
+  a.forEach(x=>{if(x.when==="today"&&isHard(x))x.when="once the card is out of the red";});
+  if(clash)a.unshift({priority:0,when:"today",effort:"easy",text:"Rest, or an easy spin",why:"Today's card is red. The hard session waits."});
+  a.forEach((x,i)=>x.priority=i+1);
+  return a;}
+function actionList(host){const ul=el("ul","actions");
+  coachActions().forEach(a=>{const li=el("li");li.dataset.when=a.when||"";li.dataset.effort=a.effort||"";
+    li.appendChild(el("span","pn",String(a.priority)));
+    const d=el("div"),h=el("span","act-t");if(a.when)h.appendChild(el("span","act-when",a.when));
+    h.appendChild(document.createTextNode(a.text));d.appendChild(h);
+    if(a.why)d.appendChild(el("span","act-w",a.why));li.appendChild(d);ul.appendChild(li);});
+  host.appendChild(ul);}
 function latestRide(){return M.recent_rides&&M.recent_rides[0];}
 function tsbState(t){return t<-25?["deep fatigue","bad"]:t<-10?["productive fatigue","warn"]:t<10?["neutral / fresh","good"]:["very fresh — detraining risk if held","warn"];}
 /* Morning traffic light — the same four checks as the Health-tab framework
@@ -1299,9 +1348,60 @@ function dexaOffset(){
 /* ---- Today's "Winter goals" hero: two panels, driven entirely by WINTER.winter_goals + the data.
    Panel 1 (useful_strength): body fat is the headline; lean mass, strength per kg, W/kg and weight beneath.
    Panel 2 (engine): CTL now vs the path, a season chart against last winter, and the quality ladder. ---- */
-const CLS_RANK={good:1,warn:2,bad:3},CHIP_TXT={good:"on track",warn:"watch",bad:"behind"};
+const CLS_RANK={good:1,warn:2,bad:3},CHIP_TXT={good:"on track",warn:"watch",bad:"off track"};
 const worstCls=a=>a.filter(c=>CLS_RANK[c]).sort((x,y)=>CLS_RANK[y]-CLS_RANK[x])[0]||"";
 function yearBack(iso){const d=new Date(iso+"T00:00:00Z");d.setUTCFullYear(d.getUTCFullYear()-1);return d.toISOString().slice(0,10);}
+/* ---- goal status: one place decides each goal's label and says why. Today's pill, the Body / Load page and the
+   Coach tab all read it from here, so they cannot disagree. ---- */
+const LIM={body_fat_pct:[0.5,1.2],lean_kg:0.4,ctl:[2,4]};
+const bfClsOf=(v,pt)=>{if(!pt)return"";const d=v-pt.target;return d<=LIM.body_fat_pct[0]?"good":d<=LIM.body_fat_pct[1]?"warn":"bad";};
+const lnClsOf=(v,pt)=>{const fl=(WINTER.body_goals||{}).lean_floor;
+  return pt?(v>=pt.target-LIM.lean_kg?"good":hasNum(fl)?(v>=fl-0.3?"warn":"bad"):"warn"):"";};
+/* only being short of the path counts against the engine; ahead of it is fine */
+const ctlClsOf=(v,pt)=>{if(!pt)return"";const d=pt.target-v;return d<=LIM.ctl[0]?"good":d<=LIM.ctl[1]?"warn":"bad";};
+/* what the weight change since the winter baseline is made of: mean of the weigh-ins within 10 days of the baseline
+   date against the last 14 days. Needs 3 readings at each end. */
+function bodyChange(){const b=(WINTER.goal_baseline||{}).date;if(!b)return null;
+  const rs=bodyRows().filter(d=>d.lean_kg!=null);
+  const mean=(from,to)=>{const r=rs.filter(d=>d.date>=from&&d.date<=to);if(r.length<3)return null;
+    const m=f=>r.reduce((a,d)=>a+f(d),0)/r.length;return{lean:m(d=>d.lean_kg),fat:m(d=>d.weight_kg-d.lean_kg)};};
+  const a=mean(isoMinus(b,10),isoMinus(b,-10)),z=mean(isoMinus(todayIso,13),todayIso);
+  return a&&z?{since:b,lean:z.lean-a.lean,fat:z.fat-a.fat}:null;}
+function goalStatus(id){
+  const rows=[];let how="",fix="",note="";
+  if(id==="useful_strength"){
+    const bf=bodyStat("body_fat_pct",todayIso),bp=pathAt("body_fat_pct",todayIso),ln=bodyStat("lean_kg",todayIso),lp=pathAt("lean_kg",todayIso);
+    if(bf&&bp)rows.push(["Body fat",f1(bf.v)+"%",f1(bp.target)+"% or less",bfClsOf(bf.v,bp)]);
+    if(ln&&lp)rows.push(["Lean mass",f1(ln.v)+" kg",f1(lp.target)+" kg or more",lnClsOf(ln.v,lp)]);
+    const st=strengthStat(null);
+    if(st.real)rows.push(["Strength per kg",st.val.replace(/<[^>]+>/g,""),"no loss",st.cls]);
+    how="Body fat up to "+LIM.body_fat_pct[0]+" points over today's path is on track, up to "+LIM.body_fat_pct[1]+" is watch, more is off track. Lean mass may sit "+LIM.lean_kg+" kg under its path."
+      +(st.real?"":" Strength per kg joins once there is a change to measure.")+" Weight doesn't count.";
+    if(bf&&bp&&bfClsOf(bf.v,bp)!=="good")fix="Body fat at "+f1(bp.target+LIM.body_fat_pct[0])+"% or lower on the 7-day mean turns it back to on track.";
+    const ch=bodyChange();
+    if(ch)note="Since late "+new Date(ch.since+"T00:00:00Z").toLocaleDateString("en-GB",{month:"long",timeZone:"UTC"})+": lean mass "+fmtSigned(ch.lean,1)+" kg, fat "+fmtSigned(ch.fat,1)+" kg (scale readings, averaged; good for direction only).";
+  }else if(id==="engine"){
+    const cp=pathAt("ctl",todayIso);
+    if(cp&&cur&&hasNum(cur.ctl))rows.push(["Fitness (CTL)",f1(cur.ctl),f1(cp.target)+" or more",ctlClsOf(cur.ctl,cp)]);
+    how="Up to "+LIM.ctl[0]+" CTL points under today's path is on track, up to "+LIM.ctl[1]+" is watch, more is off track. Being ahead of the path never counts against it.";
+    if(cp&&cur&&ctlClsOf(cur.ctl,cp)!=="good")fix="CTL "+f1(cp.target-LIM.ctl[0])+" or higher turns it back to on track.";
+  }
+  return{cls:worstCls(rows.map(r=>r[3])),rows,how,fix,note};}
+const GOAL_PAGE={useful_strength:"body",engine:"load"};
+/* the pill: link=true makes it a button that opens the page explaining it */
+function goalPill(id,link){const s=goalStatus(id);if(!CHIP_TXT[s.cls])return null;
+  if(!link){const c=chip(s.cls,CHIP_TXT[s.cls]);c.dataset.goal=id;return c;}
+  const b=el("button","chip pill "+s.cls,CHIP_TXT[s.cls]);b.type="button";b.dataset.goal=id;
+  b.setAttribute("aria-label",CHIP_TXT[s.cls]+": see why");
+  b.addEventListener("click",()=>{location.hash=GOAL_PAGE[id]+"/why";window.scrollTo(0,0);});return b;}
+/* "Why watch?" — closed by default, open when you arrive from the pill */
+function goalWhy(host,id){const s=goalStatus(id);if(!CHIP_TXT[s.cls])return;
+  const d=el("details","day why"),sm=el("summary");d.dataset.goal=id;
+  sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt","Why “"+CHIP_TXT[s.cls]+"”?"));d.appendChild(sm);
+  const b=el("div","body"),t=mkTable(["Measure","Now","Today's path","Reads"],s.rows.map(r=>[r[0],r[1],r[2],CHIP_TXT[r[3]]||"–"]));
+  const sc=el("div","scroll");sc.appendChild(t);b.appendChild(sc);
+  [s.rows.length>1?"The goal takes the worst of these. "+s.how:s.how,s.fix,s.note].filter(Boolean).forEach(x=>b.appendChild(el("div",null,x)));
+  d.appendChild(b);d.open=location.hash.split("/")[1]==="why";host.appendChild(d);}
 /* the panel shell: coloured rule, goal label as eyebrow, status chip, title, subtitle */
 function wgShell(host,mod,g){
   const p=el("section","wgoal "+mod);p.setAttribute("aria-label",g.title||g.label||"Winter goal");
@@ -1309,7 +1409,7 @@ function wgShell(host,mod,g){
   if(g.title)p.appendChild(el("h2","disp wg-title",g.title));
   if(g.subtitle)p.appendChild(el("p","wg-subt",g.subtitle));
   host.appendChild(p);
-  p.setStatus=cls=>{if(CHIP_TXT[cls])top.appendChild(chip(cls,CHIP_TXT[cls]));};
+  const pill=goalPill(g.id,true);if(pill)top.appendChild(pill);
   return p;}
 /* the one big headline number (+ optional sparkline) and its captions */
 function wgHead(p,lbl,valHtml,cls,caps,sparkVals,sparkColor){
@@ -1366,8 +1466,8 @@ function wgUseful(host,g,span){
       wide?null:sparkOf("body_fat_pct"),css("--s2"));
     if(wide)wgBodyChart(p,bg,rows,span);}
   else if(bf){
-    const pt=pathAt("body_fat_pct",todayIso),dv=pt?bf.v-pt.target:null;
-    bfCls=dv==null?"":dv<=0.5?"good":dv<=1.2?"warn":"bad";
+    const pt=pathAt("body_fat_pct",todayIso);
+    bfCls=bfClsOf(bf.v,pt);
     const off=dexaOffset(),ideal=rangeTxt(bg.body_fat_ideal);
     wgHead(p,"Body fat",f1(bf.v)+"<small>%</small>",bfCls,
       [joinBits([toGo(pt,"body_fat_pct","%"),hasNum(bg.body_fat_good)?"good <"+fmtN(bg.body_fat_good,1):null,
@@ -1380,8 +1480,7 @@ function wgUseful(host,g,span){
   const ln=bodyStat("lean_kg",todayIso)||lastOf("lean_kg");let lnCls="";
   if(ln&&ln.stale)wgMetric(subs,"Lean mass",f1(ln.v)+"<small> kg</small>","",[staleCap(ln)]);
   else if(ln){
-    const pt=pathAt("lean_kg",todayIso),fl=bg.lean_floor;
-    lnCls=pt?(ln.v>=pt.target-0.4?"good":hasNum(fl)?(ln.v>=fl-0.3?"warn":"bad"):"warn"):"";
+    const pt=pathAt("lean_kg",todayIso);lnCls=lnClsOf(ln.v,pt);
     wgMetric(subs,"Lean mass",f1(ln.v)+"<small> kg</small>",lnCls,
       [joinBits([toGo(pt,"lean_kg"),hasNum(bg.lean_floor)?"floor "+fmtN(bg.lean_floor,1):null,
         hasNum(bg.lean_stretch)?"stretch "+fmtN(bg.lean_stretch,1):null])]);}
@@ -1402,7 +1501,6 @@ function wgUseful(host,g,span){
       [joinBits([toGo(pt,"weight_kg"),hasNum(bg.weight_good)?"good <"+fmtN(bg.weight_good,1):null,
         rangeTxt(bg.weight_ideal)?"ideal "+rangeTxt(bg.weight_ideal):null,
         lastW&&(isoMs(todayIso)-isoMs(lastW.date))/864e5>4?"last weigh-in "+dfmt(lastW.date):null])]);}
-  p.setStatus(worstCls([bfCls,lnCls,st.real?st.cls:""]));
   if(!subs.children.length)subs.remove();}
 /* body fat readings (dots) against the plan's dashed path, over the same window as the engine chart */
 function wgBodyChart(p,bg,rows,span){
@@ -1427,7 +1525,7 @@ function wgEngine(host,g){
   /* CTL now vs the path the plan draws through the checkpoints */
   const pc=pathAt("ctl",todayIso);let cls="";
   if(cur&&hasNum(cur.ctl)){
-    if(pc)cls=Math.abs(cur.ctl-pc.target)<=2?"good":Math.abs(cur.ctl-pc.target)<=4?"warn":"bad";
+    cls=ctlClsOf(cur.ctl,pc);
     const nxCtl=tgt!=null?tgt:(pc?pc.next.ctl:null),nxDate=tDate||(pc?pc.next.date:null);
     wgHead(p,"CTL now",f1(cur.ctl),cls,[joinBits([nxCtl!=null&&nxDate?"→ ~"+fmtN(nxCtl,1)+" by "+dfmt(nxDate)+(hasNum(g.stretch_ctl)?" (stretch "+fmtN(g.stretch_ctl)+"+)":""):null,
       pc?"path today "+fmtN(pc.target,1):null])]);}
@@ -1463,9 +1561,8 @@ function wgEngine(host,g){
   if(thr&&thr.current){
     const stp=(thr.steps||[]).find(s=>s.id===thr.current),hist=thr.history||[],lh=hist[hist.length-1];
     const w=(stp&&stp.target_w!=null)?Math.round(stp.target_w*A.ftp/(thr.anchor_ftp||A.ftp)):null;
-    wgMetric(subs,"Threshold guide",esc(thr.current),"good",
+    wgMetric(subs,"Next threshold step",esc(thr.current),"",
       [joinBits([stp&&stp.session,w!=null&&isFinite(w)?w+" W":null])]);}
-  p.setStatus(cls);
   if(!subs.children.length)subs.remove();}
 function winterGoals(v){
   const G=Array.isArray(WINTER.winter_goals)?WINTER.winter_goals.filter(Boolean):[];
@@ -1532,8 +1629,7 @@ function vOverview(v){
   const bits=[];
   if(cw&&wp)bits.push("<strong>This week:</strong> "+wp.done+" of "+wp.total+" key sessions done"
     +(wp.openAll?" · "+wp.openAll+" left on the menu":" · week complete"));
-  if(nx)bits.push("<strong>Next up:</strong> "+esc(nx.title)+(nx.tss?" (~"+nx.tss+" TSS)":"")
-    +(nx.where?" — "+esc(nx.where):""));
+  if(nx)bits.push("<strong>Next up:</strong> "+esc(nextUpText(nx)));
   if(lr)bits.push("<strong>Last ride:</strong> "+dfmt(lr.date)+" · "+fmtN(lr.km)+" km · "+(lr.np?"NP "+lr.np+" W · ":"")+fmtN(lr.tss)+" TSS"+(lr.flags&&lr.flags.length?" · ⚠ "+esc(lr.flags[0]):""));
   if(bits.length){const s=el("div","ov-sub");s.style.margin="0 0 14px";s.innerHTML=bits.join(" &nbsp;·&nbsp; ");v.appendChild(s);}
   const k=el("div","kpis");v.appendChild(k);
@@ -1548,23 +1644,20 @@ function vOverview(v){
     cur.ramp_rate_wk>8?"warn":"",last42.map(d=>d.ctl));
   tile("Form · TSB",(cur.tsb>0?"+":"")+fmtN(cur.tsb),tsbState(cur.tsb)[0],tsbState(cur.tsb)[1]==="good"?"":tsbState(cur.tsb)[1],
     last42.map(d=>d.tsb),css("--s4"));
-  tile("FTP",A.ftp+" <small>W · "+A.wkg_ftp+" W/kg</small>","Kickr ref · Favero ≈ Kickr (within ~2%)","",
+  tile("FTP",A.ftp+" <small>W · "+wkgNow().toFixed(2)+" W/kg</small>","Kickr ref · Favero ≈ Kickr (within ~2%)","",
     (A.ftp_history||[]).map(x=>x.ftp),css("--s5"));
-  const wk=M.weekly[M.weekly.length-1]||{hours:0,tss:0,distance_km:0};
-  tile("This week",fmtN(wk.hours,1)+" <small>h · "+fmtN(wk.tss)+" TSS</small>",fmtN(wk.distance_km)+" km ridden","",
-    M.weekly.slice(-12).map(w=>w.tss),css("--s3"));
+  const wkT=cw?weekTss(cw.start):null;
+  if(wkT!=null)tile("This week",fmtN(wkT)+" <small>TSS"+(cw.tss_target!=null?" of ~"+cw.tss_target:"")+"</small>","bike, snow and strength","",
+    Array.from({length:12},(_,i)=>weekTss(isoMinus(cw.start,7*(11-i)))),css("--s3"));
   const gap=vpLast?vpLast.gap_pct:null;
-  tile("Valley gap",gap!=null?fmtN(gap,1)+"<small>%</small>":"–","flat vs climb watts at VT2 — the block KPI",
+  tile("Valley gap",gap!=null?fmtN(gap,1)+"<small>%</small>":"–","flat vs climb watts at VT2 — last summer's KPI",
     gap!=null&&gap>-10?"good":"warn",vpw.map(w=>w.gap_pct),css("--s2"));
 
   /* 6 — do next: always visible */
   const g2=el("div","grid");g2.style.marginTop="16px";v.appendChild(g2);
   if(N.actions&&N.actions.length){
     const c=card(g2,"","From the coach","Do next",null,null);
-    const ul=el("ul","actions");
-    N.actions.forEach(a=>{const li=el("li");li.appendChild(el("span","pn",String(a.priority)));
-      li.appendChild(document.createTextNode(a.text));ul.appendChild(li);});
-    c.appendChild(ul);}
+    actionList(c);}
 
   /* 7 — the three goal scoreboards + the tab digest, folded away until wanted */
   const srT=COACH.summer_results&&typeof COACH.summer_results.title==="string"?COACH.summer_results.title.trim():"";
@@ -1589,7 +1682,7 @@ function vOverview(v){
     const sm=(b.p5!=null||b.p15!=null||b.p30!=null)?"best 5/15/30 s "+nz(b.p5)+"/"+nz(b.p15)+"/"+nz(b.p30)+" W":"appears as full-resolution streams accumulate";
     const c=ccard(g,"c6","Accessory · sprint","Top-end sprint",srNow(srS,sm,b.p5!=null||b.p15!=null||b.p30!=null),"sprint",false,
       ["Best 5 / 15 / 30-second power from each ride's power stream. Historical streams were too coarse for an honest 5 s number — new rides record at full resolution.",
-       "Watch for new season-bests once weekly sprint sessions start (W3 of the plan). If 15 s power stays under ~450 W by September, add a second weekly dose."],"sprint",srAside(srS));
+       "Kept ticking over by the optional winter sprints. Retested at the late-March benchmark against 30 July."],"sprint",srAside(srS));
     const st2=((M.sprint&&M.sprint.trend)||[]).filter(x=>x.p15||x.p5||x.p30);
     if(!st2.length)emptyState(c,"Appears as full-resolution streams accumulate.");
     else{lineChart(c,{x:st2.map(x=>x.date),padR:50,h:210,directLabels:false,
@@ -1619,16 +1712,16 @@ function vOverview(v){
     const hv=latestH("hrv"),rh=latestH("rhr"),wS=bodyStat("weight_kg",todayIso);
     const ct=currentWeek();
     const rows=[
-      ["Plan",np?("Next up: "+np.title):"—"],
-      thr&&thr.current?["Ladders","Threshold guide at "+thr.current]:null,
+      ["Plan",np?("Next up: "+nextUpText(np)):"—"],
+      thr&&thr.current?["Ladders","Next threshold step: "+thr.current]:null,
       ["Body",M.health.present?joinBits([hv?"HRV "+hv.v+" ms":null,rh?"RHR "+rh.v:null,wS?fmtN(wS.v,1)+" kg":null,
         M.health.days_stale>=1?"last-known "+dfmt(M.health.last_date):null]):"Garmin feed not connected"],
-      ["Load","CTL "+fmtN(cur.ctl)+" · TSB "+(cur.tsb>0?"+":"")+fmtN(cur.tsb)+" · week "+fmtN(wk.tss)+" TSS"+(ct&&ct.tss_target!=null?" vs "+ct.tss_target+" target":"")],
+      ["Load","CTL "+fmtN(cur.ctl)+" · TSB "+(cur.tsb>0?"+":"")+fmtN(cur.tsb)+(wkT!=null?" · week "+fmtN(wkT)+" TSS"+(ct&&ct.tss_target!=null?" of ~"+ct.tss_target:""):"")],
       ["Engine",joinBits(["Valley gap "+(gap!=null?fmtN(gap,1)+"%":"–"),"best 15 s "+((M.sprint&&M.sprint.best&&M.sprint.best.p15)||"–")+" W","FTP "+A.ftp+" W"])],
       ["Race",joinBits([fmtN(M.countdown.days_to_go)+" days",mara&&mara.np_estimated?"est. race NP "+mara.np_estimated+" W":null,
         mara&&mara.stopped_min!=null?"stopped time "+mara.stopped_min+" min":null])],
       ["Coach",joinBits([COACH.qa&&COACH.qa.length?COACH.qa.length+" Q&A":null,
-        (COACH.verdicts&&COACH.verdicts.neglected)?COACH.verdicts.neglected.length+" neglected areas being fixed":null])||"—"]
+        (COACH.verdicts&&COACH.verdicts.neglected)?plural(COACH.verdicts.neglected.length,"gap")+" to close":null])||"—"]
     ].filter(Boolean);
     const t=el("table","data");const tb=el("tbody");
     rows.forEach(r=>{const tr=el("tr");
@@ -1670,7 +1763,6 @@ function stageProfile(container,phases,H=210){
     k.textContent=p.key;svg.appendChild(k);});
   const div=el("div","chart");div.appendChild(svg);container.appendChild(div);}
 function vPlan(v){
-  const wkAct={};M.weekly.forEach(w=>wkAct[w.week_start]=w.tss);
   const curWk=currentWeek(),WK=PLAN.weeks||[];
   const past=WK.filter(w=>w!==curWk&&(w.end||w.start)<todayIso),ahead=WK.filter(w=>w!==curWk&&!past.includes(w));
   /* one week: the current week as an open card, the others as collapsible cards */
@@ -1692,8 +1784,9 @@ function vPlan(v){
       if(w.tss_target>w.tss_must)hdr.appendChild(chip("ice","Target ~"+w.tss_target+" TSS"));
       if(w.tss_stretch>w.tss_target)hdr.appendChild(chip("mute","Stretch ~"+w.tss_stretch));}
     else hdr.appendChild(chip("ice","Target ~"+w.tss_target+" TSS"));
-    const act=wkAct[w.start];
-    if(act!=null)hdr.appendChild(chip(act>=w.tss_target*.8?"good":"mute","Actual "+fmtN(act)+" TSS"));
+    const act=w.start<=todayIso?weekTss(w.start):null;
+    if(act)hdr.appendChild(chip(act>=w.tss_target*.8?"good":"mute","Actual "+fmtN(act)+" TSS"));
+    if(isCur&&todayLevel()==="red"&&openSessions(w).some(isHard))hdr.appendChild(chip("bad","Red today: hard sessions wait"));
     c.appendChild(hdr);
     /* A week that has already ended is history: the TSS chips above are the
        whole story, so its session list collapses by default. */
@@ -1762,7 +1855,7 @@ function vPlan(v){
     /* everything else folds away until you want it */
     const more=el("details","day");more.style.marginTop="10px";
     const ms=el("summary");ms.appendChild(el("span","caret","▸"));
-    ms.appendChild(el("span","dt","More on the schedule — philosophy, summer & meters"));
+    ms.appendChild(el("span","dt","More on the schedule — philosophy & meters"));
     more.appendChild(ms);
     const mb=el("div","body");
     if(av.load_philosophy){const lp=el("p");lp.style.margin="0 0 10px";lp.innerHTML="<strong>Why it's not every day:</strong> "+av.load_philosophy;mb.appendChild(lp);}
@@ -1833,6 +1926,8 @@ function vLoad(v){
   {const c=card(g,"","42/7-day exponentially-weighted training stress","Fitness, fatigue & form",
     ["CTL (chronic training load, 'fitness') is your 42-day weighted average daily training stress; ATL (acute, 'fatigue') the 7-day; TSB (training stress balance, 'form') = fitness − fatigue.",
      "Hard training happens at TSB −10 to −25; racing at +5 to +20. Ramp CTL ≤ +5/wk. If TSB dives under −25 or HRV drops with it, the next hard day becomes easy — no exceptions."],"load");
+    {const pl=goalPill("engine");if(pl){const r=el("div","whyrow");r.appendChild(el("span","eyebrow","Goal 2 · the engine"));r.appendChild(pl);
+      c.insertBefore(r,c.querySelector("h2").nextSibling);const h=el("div");goalWhy(h,"engine");c.insertBefore(h,r.nextSibling);}}
     const days=loadDaily.filter(d=>d.date>=new Date(Date.now()-380*864e5).toISOString().slice(0,10));
     lineChart(c,{x:days.map(d=>d.date),padR:88,h:310,zeroLine:true,
       series:[{name:"Fitness",color:css("--s1"),values:days.map(d=>d.ctl),area:true},
@@ -1840,14 +1935,15 @@ function vLoad(v){
               {name:"Form",color:css("--s4"),values:days.map(d=>d.tsb),width:2}]});
     addTableToggle(c,()=>mkTable(["Date","TSS","CTL","ATL","TSB"],
       loadDaily.slice(-28).map(d=>[dfmtY(d.date),fmtN(d.tss),fmtN(d.ctl,1),fmtN(d.atl,1),fmtN(d.tsb,1)])));}
-  {const c=card(g,"c6","ride TSS per week vs plan","Weekly load",
-    ["Each bar is a week's total training stress from riding. The dashed line is the current plan week's target.",
-     "A week >20% over the last completed week breaks the ramp rule — shrink it. Shortfalls are let go, never chased."],"weekly");
-    const wl=M.weekly;
-    colChart(c,{categories:wl.map(w=>w.week_start),values:wl.map(w=>w.tss),h:240,
+  {const c=card(g,"c6","all training: bike, snow, strength","Weekly load",
+    ["Each bar is a week's total training stress, snow and strength included. The dashed line is the current plan week's target.",
+     "Judge the step up by CTL: +5 a week at most. Shortfalls are let go, never chased."],"weekly");
+    const wl=M.weekly,w0=wl.length?wl[0].week_start:null,wks=[];
+    for(let d=w0;d&&d<=todayIso;d=isoMinus(d,-7))wks.push(d);
+    colChart(c,{categories:wks,values:wks.map(weekTss),h:240,
       color:css("--s1"),name:"TSS",xFmt:dfmt,xFmtLong:s=>"wk of "+dfmtY(s),
-      refY:PLAN.weeks&&PLAN.weeks[0]?PLAN.weeks[0].tss_target:null});
-    addTableToggle(c,()=>mkTable(["Week","TSS","Hours","km","Climb m","Rides"],
+      refY:currentWeek()?currentWeek().tss_target:null});
+    addTableToggle(c,()=>mkTable(["Week","Bike TSS","Hours","km","Climb m","Rides"],
       wl.map(w=>[dfmtY(w.week_start),fmtN(w.tss),fmtN(w.hours,1),fmtN(w.distance_km),fmtN(w.elevation_m),w.rides])));}
   {const c=card(g,"c6","weekly moving time by power zone","Where the time goes",
     ["Stacked hours per week in each power zone (Z1 easy → Z7 sprint), from analysed ride streams.",
@@ -1863,8 +1959,8 @@ function vLoad(v){
         wl.map(w=>[dfmtY(w.week_start),...w.tiz_power_s.map(s=>fmtN(s/3600,1)+"h")])));}}
   /* rules cards */
   const rg=el("div","grid");rg.style.marginTop="16px";v.appendChild(rg);
-  [["Ramp guard","Next planned week is capped at +20% over the last completed actual. Accumulated fatigue without adaptation is the failure mode, not a light week.","--s4"],
-   ["Load rules","The week is a menu, not a timetable: 2–3 quality sessions plus a long ride, fitted where life allows · ~48 h between the two key sessions · rest is the default on any unclaimed day · recovery weeks scheduled, not earned · snow days count as fatigue, never as bike TSS.","--s1"],
+  [["Ramp guard","CTL may rise by up to 5 points a week. Fatigue you can't absorb is the failure mode, not a light week.","--s4"],
+   ["Load rules","The week is a menu, not a timetable: two hard days, never three, plus one long session · ~48 h between the hard days · rest is the default on any unclaimed day · recovery weeks scheduled, not earned · snow counts towards CTL, never as a hard bike session.","--s1"],
    ["The fade rule","First→last interval power drop: <10% pass · 10–20% note it · >20% partial stimulus — next week never builds on a faded session as if it were completed.","--s2"]]
   .forEach(([t,txt,col])=>{const c=card(rg,"c4",null,t,null,null);
     c.style.borderTop="3px solid "+css(col);
@@ -1910,7 +2006,7 @@ function vEngine(v){
     engineMap(c);}
   {const c=card(g,"c6","best mean-maximal power — 42 days vs season","Power curve",
     ["Best average power held for each duration, recent form (solid) against the 2026 season envelope (dashed).",
-     "Where the solid line sits on the dashed one, that ability is current. The 15 s–2 min hole vs June's peak is expected post-race; the sprint block re-opens it."],"power_curve");
+     "Where the solid line sits on the dashed one, that ability is current. The 15 s–2 min gap to June's peak is expected in winter; sprints are optional until spring."],"power_curve");
     const pc=M.power_curve,durs=pc.durations_s;
     if(!pc.season.some(x=>x!=null))emptyState(c,"Appears once ride streams are analysed.");
     else{const lab=s=>s<60?s+"s":(s<3600?(s/60)+"m":(s/3600)+"h");
@@ -1923,7 +2019,7 @@ function vEngine(v){
           pc.recent_42d[i]?fmtN(pc.recent_42d[i]/A.weight_kg,2):null])));}}
   {const c=card(g,"c6","Kickr-referenced","FTP progression",
     ["Every FTP test on record. Illness cost ~30 W in spring 2025; sustainable gains have run ~7 W/month when training was consistent.",
-     "The Wednesday retest adds the next point and regenerates every zone. Judge the block by the September benchmark, not week-to-week wobble."],null);
+     "Each test adds a point and resets every zone. Next: the easier week from 25 January. Path: 230 W by the end of February."],null);
     const fh=A.ftp_history||[];
     if(!fh.length)emptyState(c,"No FTP history recorded.");
     else{lineChart(c,{x:fh.map(x=>x.date),padR:40,h:260,noGapBreak:true,
@@ -1983,9 +2079,11 @@ function vBody(v){
       pt=pathAt("body_fat_pct",todayIso);
     const sm=joinBits([bf?f1(bf.v)+"%":null,ln?"lean "+f1(ln.v)+" kg":null,wt?f1(wt.v)+" kg":null,
       pt&&hasNum(pt.next.body_fat_pct)?"next "+fmtN(pt.next.body_fat_pct,1)+"% by "+dfmt(pt.next.date):null])||"no weigh-ins yet";
-    const c=ccard(g,"","Garmin weigh-ins · last 180 days","Body composition",sm,"composition",true,
+    const c=ccard(g,"","Goal 1 · useful strength","Body composition",sm,"composition",true,
       ["Body fat is the goal; lean mass is the guard (it must not fall, and should rise through the winter); weight is only the outcome. Each chart shows the weigh-ins (dots) against the path the plan draws from its starting baseline through every checkpoint (dashed). Shaded bands mark the 'good' zone and the ideal range.",
-       "A scale's impedance reading is good for direction, not for the absolute number — a DEXA scan, when one is logged, shows as a separate marker and calibrates the figures above. Body fat flat while weight falls and lean mass slips is the cue to check protein and the strength work; lean holding or rising while fat drifts down is the plan working."]);
+       "A scale's impedance reading is good for direction, not for the absolute number — a DEXA scan, when one is logged, shows as a separate marker and calibrates the figures above. Body fat flat while weight falls and lean mass slips is the cue to check protein and the strength work; lean holding or rising while fat drifts down is the plan working."],null,goalPill("useful_strength"));
+    if(location.hash==="#body/why"){ccEl(c)._last=true;ccEl(c).open=true;}
+    goalWhy(c,"useful_strength");const wy=c.querySelector(".why"),fx=c.firstChild;if(wy&&fx!==wy)c.insertBefore(wy,fx.nextSibling);
     const cutoff=isoMinus(todayIso,179);
     if(!rows.some(d=>(d.weight_kg!=null||d.body_fat_pct!=null)&&d.date>=cutoff))
       emptyState(c,"No weigh-ins yet — they land here after the next morning sync from the scale.");
@@ -2051,20 +2149,21 @@ function vBody(v){
 
   /* (d) readiness framework */
   {const c=ccard(g,"c6","the morning traffic light","Readiness framework","green / amber / red rules","framework",false,
-    ["Four checks each morning — RHR vs your "+rhrB+" bpm baseline, HRV vs Garmin's "+hrvL+"–"+hrvH+" ms band and status, sleep hours, subjective energy. The worst one sets the day's colour.",
+    ["Four checks each morning — RHR vs your "+rhrB+" bpm baseline, HRV vs Garmin's "+hrvL+"–"+hrvH+" ms band and status, sleep hours, and readiness estimated from sleep, stress and load. The worst one sets the day's colour. Load alone can turn it red the day after a big tour.",
      "GREEN: session as planned. YELLOW: cut intensity 10–15% or volume 20–30%. RED: active recovery or rest — non-negotiable. An elevated RHR *trend* across days = back off before it becomes illness."]);
     const t=mkTable(["Check","Green","Yellow","Red"],[
       ["Resting HR vs "+rhrB,"≤ +4","+5 to +8","> +8"],
       ["HRV (overnight)","Balanced or unbalanced · ≥ "+hrvL+" ms","Low · "+(hrvL-7)+"–"+(hrvL-1)+" ms","Poor, or low 2 days running · < "+(hrvL-7)+" ms"],
       ["Sleep","≥ 7.5 h","6.5–7.5 h","< 6.5 h"],
-      ["Energy (subjective)","≥ 7/10","5–6","< 5"]]);
+      ["Readiness (estimated)","≥ 65","40–64","< 40"],
+      ["How you feel (yours to judge)","≥ 7/10","5–6","< 5"]]);
     const sc=el("div","scroll");sc.appendChild(t);c.appendChild(sc);}
 
   /* (e) everything that isn't riding */
-  {const all=M.other_training||[],ot=all.slice(-14).reverse();
+  {const all=(M.other_training||[]).filter(o=>o.type!=="incident_detected"),ot=all.slice(-14).reverse();
     const c=ccard(g,"c6","everything that isn't riding","Other training",
       all.length?plural(all.length,"session")+" logged":"none logged recently","other",false,
-      ["Strength, yoga, hikes, swims and snow days from Strava and Garmin. They don't earn bike TSS but they do cost recovery.",
+      ["Strength, yoga, hikes, swims and snow days from Strava and Garmin. Snow and strength count towards the week's TSS, not towards bike watts.",
        "Count them as fatigue when planning the next quality ride — a big hike day before intervals is still a big day."]);
     if(!ot.length)emptyState(c,"No non-ride sessions logged recently.");
     else{const sc=el("div","scroll");sc.appendChild(mkTable(["Date","Type","Duration"],
@@ -2079,7 +2178,7 @@ function vRace(v){
     const row=el("div","kpis");row.style.marginTop="10px";
     [["Days to go",fmtN(M.countdown.days_to_go),dfmtY(M.countdown.date)],
      ["Course",hasNum(M.countdown.distance_km)?fmtN(M.countdown.distance_km)+" km":"–",hasNum(M.countdown.elevation_m)?fmtN(M.countdown.elevation_m)+" m climbing":""],
-     ["Fitness today","CTL "+fmtN(cur.ctl),"target mid-60s at the 2027 taper"],
+     ["Fitness today","CTL "+fmtN(cur.ctl),"target ~50 on race day"],
      ["2026 result",mara?hms(mara.moving_time_s)+" moving":"–",mara?("official "+(mara.official_time||"–")):""]]
     .forEach(([l,val,sub])=>{const t=el("div","tile");t.appendChild(el("div","lbl",l));
       const vv=el("div","val disp");vv.textContent=val;t.appendChild(vv);
@@ -2156,7 +2255,7 @@ function vRace(v){
 /* ============ COACH ============ */
 function vCoach(v){
   const V=COACH.verdicts||{},WR=COACH.week_reviews||[],RU=COACH.rules||[];
-  const hasStory=!!((N.story&&N.story.length)||N.headline);
+  const AN=N.analysis||null;
   /* Working / Cost you time / Neglected: one card, items as a two-column list; an opened item spans the card */
   const verdictTab=(id,label,items,col,kick)=>({id,label,col,n:(items||[]).length,show:!!(items&&items.length),render:g=>{
     const c=card(g,"",kick,label,null,null);c.style.borderTop="3px solid "+css(col);
@@ -2170,24 +2269,29 @@ function vCoach(v){
         doEl.appendChild(bb);doEl.appendChild(document.createTextNode(it.action));b.appendChild(doEl);}
       d.appendChild(b);dl.appendChild(d);});}});
   subTabs(v,"coach",[
-    {id:"story",label:"Story so far",col:"--rosa",show:hasStory,render:g=>{
-      const c=card(g,"","written from the latest data on every sync","The story so far",null,null);
-      c.style.borderTop="3px solid "+css("--rosa");
-      const st=el("div","story");
-      if(N.headline){const h=el("p",null,N.headline);h.style.fontWeight="600";st.appendChild(h);}
-      (N.story||[]).forEach(p=>st.appendChild(el("p",null,p)));c.appendChild(st);}},
-    {id:"next",label:"Do next",col:"--ice",n:(N.actions||[]).length||null,render:g=>{
-      const c=card(g,"","highest-leverage next moves","Do next",null,null);c.style.borderTop="3px solid "+css("--ice");
-      const ul=el("ul","actions");
-      (N.actions||[]).forEach(a=>{const li=el("li");li.appendChild(el("span","pn",String(a.priority)));
-        li.appendChild(document.createTextNode(a.text));ul.appendChild(li);});
-      c.appendChild(ul);
-      const ask=el("div","note");
-      ask.innerHTML="<strong>Ask the coach.</strong> "+(COACH.ask_how||"");
-      ask.style.cssText="border-top:1px solid var(--line);padding-top:12px;margin-top:14px";
-      c.appendChild(ask);
-      /* questions live on their own tab */
-      const row=el("div","xlinkrow");const b=el("button","xlink","Questions & answers → Q&A tab");b.type="button";
+    /* the coach's analysis: the bottom line, then one card per goal (finding → meaning → so), then what to watch.
+       Nothing here repeats the week review or lists numbers for their own sake. tools/coach_check.js holds it to length. */
+    {id:"story",label:"Story so far",col:"--rosa",show:!!AN,render:g=>{
+      const c=card(g,"","the coach's read",null,null,null);c.style.borderTop="3px solid "+css("--rosa");
+      c.appendChild(el("p","read-lead",AN.bottom_line||""));
+      const acts=coachActions(),G=WINTER.winter_goals||[];
+      (AN.goals||[]).forEach((x,i)=>{const gl=G.find(q=>q.id===x.id)||{},k=card(g,"c6",null,null,null,null);
+        k.style.borderTop="3px solid "+css(x.id==="engine"?"--s1":"--s4");
+        const top=el("div","wg-top");top.appendChild(el("div","eyebrow","Goal "+(i+1)+" · "+(gl.title||x.id)));
+        const pl=goalPill(x.id,true);if(pl)top.appendChild(pl);k.appendChild(top);
+        k.appendChild(el("p","read-f",x.finding));k.appendChild(el("p","read-m",x.meaning));
+        const so=el("p","read-so");so.appendChild(el("b",null,"So: "));so.appendChild(document.createTextNode(x.so));k.appendChild(so);
+        const ns=acts.filter(q=>q.goal===x.id).map(q=>q.priority);
+        if(ns.length){const b=el("button","xlink","Do next · "+ns.join(", ")+" →");b.type="button";
+          b.addEventListener("click",()=>{location.hash="coach/next";});k.appendChild(b);}});
+      if((AN.watch||[]).length){const w=card(g,"","watch: what could change the plan",null,null,null);
+        w.style.borderTop="3px solid "+css("--warn");
+        AN.watch.forEach(x=>{const d=el("p","read-m");d.style.marginTop="8px";const bb=el("b",null,x.t+" ");bb.style.color=css("--ink");
+          d.appendChild(bb);d.appendChild(document.createTextNode(x.why));w.appendChild(d);});}}},
+    {id:"next",label:"Do next",col:"--ice",n:coachActions().length||null,render:g=>{
+      const c=card(g,"","from the coach's read","Do next",null,null);c.style.borderTop="3px solid "+css("--ice");
+      actionList(c);
+      const row=el("div","xlinkrow");const b=el("button","xlink","Ask the coach → Q&A tab");b.type="button";
       b.addEventListener("click",()=>{location.hash="qa";});row.appendChild(b);g.appendChild(row);}},
     /* End-of-week reviews — what was planned, what actually happened, and whether
        the deviations helped or hurt. Newest first, newest open. */
@@ -2221,7 +2325,7 @@ function vCoach(v){
         det.appendChild(b);c.appendChild(det);});}},
     verdictTab("working","Working — protect it",V.working,"--good","keep doing these"),
     verdictTab("fix","Cost you time — fix it",V.not_working,"--warn","change these"),
-    verdictTab("neglected","Neglected — the block's job",V.neglected,"--bad","the block exists to fix these"),
+    verdictTab("neglected","Neglected — close it",V.neglected,"--bad","what this winter still lacks"),
     /* The rulebook, ranked: tier 1 MUST (the five that decide whether the block works), tier 2 SHOULD (lift
        performance), tier 3 context (marginal gains and standing reminders). The tier is coach.json rules[].tier;
        a rule without one is context. Numbering follows the array order, which is the rank. */
@@ -2246,7 +2350,7 @@ function vReference(v){
   const g=el("div","grid");v.appendChild(g);
   const hb=hrvBand(),rhrB=(A.baselines||{}).rhr||48;
   {const c=card(g,"c6","every acronym on this dashboard","Glossary",null,null);
-    [["CTL — chronic training load ('fitness')","Your 42-day exponentially-weighted average of daily training stress. Rises slowly with consistent work; this is the number the winter base block exists to raise (target: mid-60s at the 2027 taper)."],
+    [["CTL — chronic training load ('fitness')","Your 42-day exponentially-weighted average of daily training stress. Rises slowly with consistent work; this is the number the winter base block exists to raise (winter target: 37–38 on 22 March)."],
      ["ATL — acute training load ('fatigue')","Same calculation over 7 days — what the last week cost you."],
      ["TSB — training stress balance ('form')","CTL − ATL. Negative = building under fatigue (productive at −10 to −25); positive = fresh (race at +5 to +20). Very positive for weeks = detraining."],
      ["TSS — training stress score","How much a session costs: 100 = one hour at full threshold effort. Computed from power where streams exist, calibrated from Strava's HR-based effort otherwise."],
@@ -2259,7 +2363,7 @@ function vReference(v){
      ["HRV — heart-rate variability","Beat-to-beat variation overnight (Garmin's personal band: "+hb.lo+"–"+hb.hi+" ms). Suppressed HRV = unabsorbed stress; the morning traffic light runs on it."],
      ["RHR — resting heart rate","Overnight minimum (baseline "+rhrB+" bpm). A rising multi-day trend = back off before it becomes illness."],
      ["Fade index","Average power on the last climb ÷ first climb of a multi-climb ride, HR-adjusted. The race weapon is keeping it above −10% deep into long days."],
-     ["W/kg — watts per kilogram",`Power ÷ body mass (${A.wkg_ftp} at FTP today). The currency of climbing.`]]
+     ["W/kg — watts per kilogram",`Power ÷ body mass (${wkgNow().toFixed(2)} at FTP today, on the 7-day mean weight). The currency of climbing.`]]
     .forEach(([t,d])=>{const det=el("details","day flat");
       const sm=el("summary");sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt",t));
       det.appendChild(sm);det.appendChild(el("div","body",d));c.appendChild(det);});}
@@ -2755,7 +2859,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="55490be0b21d6786";
+<script>var BUILD_STAMP="39a310e1786216d7";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
