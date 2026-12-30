@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-30T12:04:08+01:00",
+  "generated_at": "2026-12-30T12:25:37+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -98,7 +98,7 @@
       "status": "active",
       "h": 48
     },
-    "block_kpi": "Flat power at ≤142 bpm on the Tresenda→Sondalo TT — the one number this block exists to move.",
+    "block_kpi": "This winter: useful strength at a cycling weight, and CTL 37–38 on 22 March.",
     "phase_roadmap": [
       {
         "key": "B1",
