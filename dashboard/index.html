@@ -2807,11 +2807,15 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
       .then(function(r){return r.ok?r.text():""})
       .then(function(v){v=(v||"").trim();
         if(v&&loadedVersion&&v!==loadedVersion)
-          location.replace(location.pathname+"?b="+encodeURIComponent(v))})
+          location.replace(location.pathname+"?b="+encodeURIComponent(v)+location.hash)})
       .catch(function(){});
   }
   document.addEventListener("visibilitychange",recheck);
   window.addEventListener("pageshow",function(e){if(e.persisted)recheck()});
+  // OPEN ON SCREEN. A page left in the foreground gets neither event, so it kept a
+  // corrected readiness score's old value (30 Dec 2026). Check once a minute while
+  // visible; the hash is kept, so the reader stays on the same tab.
+  setInterval(recheck,60000);
 
   var metaPromise=livePromise
     .then(function(v){return fetch("data.enc?v="+encodeURIComponent(v),{cache:"no-store"})})
