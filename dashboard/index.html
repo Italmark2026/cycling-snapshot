@@ -1070,14 +1070,8 @@ function readinessBanner(v){
 }
 const SESSION_TYPE_COLOR={test:"rosa",intervals:"ice",sprint:"rosa",endurance:"mute",recovery:"good",rest:"mute"};
 
-/* Sync schedule in Italy time. The morning run is fixed in UTC (06:45) so it never fires before 07:30
-   local in either season — 07:45 in winter, 08:45 in summer; the two Strava checks are pinned to
-   Italian time (13:00, 20:30), as is the second morning update (08:45). Computed, so the header stays right across the clock changes. */
-function syncTimes(){
-  let m="07:45";
-  try{const d=new Date();d.setUTCHours(6,45,0,0);
-    m=d.toLocaleTimeString("en-GB",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit"});}catch(e){}
-  return [...new Set([m,"08:45","13:00","20:30"])];}   // summer: the first run is 08:45 too, so list it once
+/* Sync schedule. Every run is pinned to Italian time, so these hold across the clock changes. */
+function syncTimes(){return ["07:45","08:45","13:00","20:30"];}
 
 /* ============ header + nav ============ */
 const app=document.getElementById("app");
