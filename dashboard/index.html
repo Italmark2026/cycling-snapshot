@@ -1072,12 +1072,12 @@ const SESSION_TYPE_COLOR={test:"rosa",intervals:"ice",sprint:"rosa",endurance:"m
 
 /* Sync schedule in Italy time. The morning run is fixed in UTC (06:45) so it never fires before 07:30
    local in either season — 07:45 in winter, 08:45 in summer; the two Strava checks are pinned to
-   Italian time (13:00, 20:30). Computed, so the header stays right across the clock changes. */
+   Italian time (13:00, 20:30), as is the second morning update (08:45). Computed, so the header stays right across the clock changes. */
 function syncTimes(){
   let m="07:45";
   try{const d=new Date();d.setUTCHours(6,45,0,0);
     m=d.toLocaleTimeString("en-GB",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit"});}catch(e){}
-  return [m,"13:00","20:30"];}
+  return [...new Set([m,"08:45","13:00","20:30"])];}   // summer: the first run is 08:45 too, so list it once
 
 /* ============ header + nav ============ */
 const app=document.getElementById("app");
@@ -2270,7 +2270,7 @@ function vReference(v){
       const sm=el("summary");sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt",t));
       det.appendChild(sm);det.appendChild(el("div","body",d));c.appendChild(det);});}
   {const rows=[["Strava (live)","Rides, streams (power/HR/altitude at full resolution for <3 h rides), zones, FTP. Synced "+syncTimes().join(", ")+" Italy time; the dashboard republishes on every sync."],
-     ["Garmin (live)","Overnight HRV, RHR, sleep, weight and body fat, plus non-cycling training — pulled on the morning sync. Credentials stay outside the repo."],
+     ["Garmin (live)","Overnight HRV, RHR, sleep, weight and body fat, plus non-cycling training — pulled on both morning syncs, and at midday if the card is still incomplete. Credentials stay outside the repo."],
      ["Tymewear (pending network allow-list)","Ventilatory thresholds and breathing data. Same status; VT values entered at test time meanwhile."],
      ["The coach layer","On every sync the analysis, narrative, plan statuses and Q&A are rewritten by the coach model from the fresh metrics — the prose you read is generated from the numbers you see."],
      ["Honesty rules","Corrupted data is excluded and flagged, never presented as real (the 2026 Maratona file). Metrics that can't be computed honestly show as gaps. Short-power numbers state their sampling limits."]];
