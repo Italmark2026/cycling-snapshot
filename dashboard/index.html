@@ -67,6 +67,12 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+/* the phone's own safe areas (clock, home bar, rounded sides); 0 everywhere else */
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);
+  --sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+body{padding-top:var(--sat)}
+/* always dark: iOS draws the clock and battery in white over the home-screen app */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);background:#04070C;z-index:40}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 body{margin:0;background:var(--page);color:var(--ink);
   font:15px/1.55 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -76,7 +82,8 @@ body{margin:0;background:var(--page);color:var(--ink);
   text-transform:uppercase;color:var(--mute);font-weight:500}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.wrap{max-width:1720px;margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
+.wrap{max-width:1720px;margin:0 auto;
+  padding:0 max(clamp(14px,2.5vw,40px),var(--sar)) 0 max(clamp(14px,2.5vw,40px),var(--sal))}
 
 /* ---------- header ---------- */
 header.hq{border-bottom:1px solid var(--line);background:var(--panel2)}
@@ -144,7 +151,7 @@ header.hq{border-bottom:1px solid var(--line);background:var(--panel2)}
 .lapnote.info{color:var(--mute);background:transparent}
 
 /* ---------- nav ---------- */
-nav.tabs{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--page) 88%,transparent);
+nav.tabs{position:sticky;top:var(--sat);z-index:30;background:color-mix(in srgb,var(--page) 88%,transparent);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .tabs-in{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tabs-in::-webkit-scrollbar{display:none}
@@ -154,7 +161,7 @@ nav.tabs{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--pag
 .tab.on{color:var(--ink);border-bottom-color:var(--rosa)}
 
 /* ---------- layout ---------- */
-main{padding:20px 0 70px}
+main{padding:20px 0 calc(70px + var(--sab))}
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
   padding:20px 22px 16px;grid-column:span 12;min-width:0;position:relative}
@@ -475,23 +482,26 @@ a.xlink,button.xlink{font-family:"JetBrains Mono",monospace;font-size:11px;lette
 .xlinkrow{margin:14px 4px 0;grid-column:span 12}
 
 /* ---------- phone: denser tiles, slimmer header ---------- */
+@media(max-width:640px),(max-height:500px){
+  /* three short rows: title + countdown, phase + buttons, one "updated" line */
+  .hq-in{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:7px 0 6px}
+  .hq-left,.hq-right,.hq-ctrls{display:contents}
+  .hq h1{grid-area:1/1;font-size:25px;margin:0}
+  .count{grid-area:1/2;display:flex;align-items:baseline;gap:6px;text-align:left}
+  .count .n{font-size:28px}
+  .count .l{font-size:9px;margin:0;letter-spacing:.04em;white-space:nowrap}
+  .hq-in .chiprow{grid-area:2/1;margin:0;flex-wrap:nowrap;overflow:hidden}
+  .hq-btns{grid-area:2/2}
+  .hq-in .eyebrow{grid-area:3/1/4/3;font-size:9px;letter-spacing:.05em;line-height:1.4}
+  .hq .sub,.hq-info,.hq-in .eb-base{display:none}
+}
 @media(max-width:640px){
-  .hq-in{padding:9px 0 7px;gap:6px}
-  .hq-in .eyebrow{font-size:9.5px;letter-spacing:.1em;line-height:1.4}
-  .hq h1{font-size:25px;margin:2px 0 1px}
-  .hq .sub{font-size:12px;line-height:1.4}
-  .hq-right{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 10px;width:100%;margin-left:0}
-  .count{text-align:left}
-  .count .n{font-size:30px}
-  .count .l{font-size:9px;margin-top:1px;letter-spacing:.06em;white-space:nowrap}
-  .hq-ctrls{display:contents}
-  .hq-btns{justify-self:end}
-  .hq-info{grid-column:1/-1;max-width:none;text-align:left;font-size:9px;line-height:1.35;letter-spacing:.03em}
+  .hq-in .chip.mute{display:none}
   .chiprow{margin-top:5px;gap:4px}
   .chip{font-size:8.5px;padding:3px 7px;letter-spacing:.05em}
   .theme-btn{padding:5px 10px;font-size:10px;gap:5px}
   .tab{font-size:16px;padding:9px 11px 7px}
-  main{padding:14px 0 50px}
+  main{padding:14px 0 calc(20px + var(--sab))}
   .grid{gap:12px}
   .card{padding:15px 14px 13px}
   .card.cc{padding:0}
@@ -514,7 +524,8 @@ a.xlink,button.xlink{font-family:"JetBrains Mono",monospace;font-size:11px;lette
 </style>
 <style>
 #lock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;
-  justify-content:center;background:var(--page);padding:24px}
+  justify-content:center;background:var(--page);
+  padding:calc(24px + var(--sat)) calc(24px + var(--sar)) calc(24px + var(--sab)) calc(24px + var(--sal))}
 #lock .box{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);
   border-radius:16px;padding:28px;box-shadow:var(--shadow);text-align:center}
 #lock h1{font:600 20px/1.3 Barlow,system-ui,sans-serif;color:var(--ink);margin:0 0 6px}
@@ -1073,8 +1084,10 @@ const app=document.getElementById("app");
 function buildShell(){
   const hd=el("header","hq");
   const hin=el("div","wrap");const flex=el("div","hq-in");hin.appendChild(flex);hd.appendChild(hin);
-  const left=el("div");
-  left.appendChild(el("div","eyebrow",(A.base||"")+" · updated "+M.generated_at.slice(0,16).replace("T"," ")+" · "+buildAgeLabel()));
+  const left=el("div","hq-left");
+  const eb=el("div","eyebrow");eb.appendChild(el("span","eb-base",(A.base||"")+" · "));
+  eb.appendChild(document.createTextNode("updated "+M.generated_at.slice(0,16).replace("T"," ")+" · "+buildAgeLabel()));
+  left.appendChild(eb);
   const h1=el("h1");h1.innerHTML='Mark <span class="sl">/</span> Season <span class="yr">2027</span>';
   left.appendChild(h1);
   left.appendChild(el("div","sub",COACH.block_kpi||""));
@@ -2748,7 +2761,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="a327521f7124cd38";
+<script>var BUILD_STAMP="29a4164f6cf79d4b";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
