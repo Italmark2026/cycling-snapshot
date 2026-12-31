@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-state/v1",
-  "generated_at": "2026-12-31T08:47:51+01:00",
+  "generated_at": "2026-12-31T13:12:15+01:00",
   "athlete": "Mark Taylor",
   "goal_event": {
     "event": "Granfondo Gavia Mortirolo 2027",
@@ -173,6 +173,46 @@
     ]
   },
   "recent_sessions": [
+    {
+      "id": "21532828438",
+      "date": "2026-12-31",
+      "name": "Zwift - Free Ride Sandwich",
+      "km": 19.3,
+      "elev_m": 200,
+      "hours": 0.69,
+      "np": 165,
+      "intensity": 0.76,
+      "tss": 40,
+      "avg_hr": 117,
+      "w_per_kg_np": 2.0,
+      "temp_c": null,
+      "best_efforts": [
+        {
+          "label": "1m",
+          "w": 189
+        },
+        {
+          "label": "5m",
+          "w": 186
+        },
+        {
+          "label": "10m",
+          "w": 185
+        },
+        {
+          "label": "20m",
+          "w": 165
+        },
+        {
+          "label": "30m",
+          "w": 161
+        }
+      ],
+      "flags": [],
+      "indoor": null,
+      "meter": null,
+      "work_kind": "intervals"
+    },
     {
       "id": "21482596666",
       "date": "2026-12-27",
@@ -708,45 +748,6 @@
       "flags": [],
       "indoor": null,
       "meter": null
-    },
-    {
-      "id": "20957240633",
-      "date": "2026-11-11",
-      "name": "Watt bike - threshold ladder T1",
-      "km": 22.6,
-      "elev_m": 0,
-      "hours": 0.82,
-      "np": 164,
-      "intensity": 0.7,
-      "tss": 40,
-      "avg_hr": 139,
-      "w_per_kg_np": 1.99,
-      "temp_c": 19.0,
-      "best_efforts": [
-        {
-          "label": "1m",
-          "w": 194
-        },
-        {
-          "label": "5m",
-          "w": 188
-        },
-        {
-          "label": "10m",
-          "w": 179
-        },
-        {
-          "label": "20m",
-          "w": 169
-        },
-        {
-          "label": "30m",
-          "w": 163
-        }
-      ],
-      "flags": [],
-      "indoor": true,
-      "meter": "Kickr"
     }
   ],
   "flags": [
