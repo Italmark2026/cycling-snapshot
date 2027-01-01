@@ -1448,7 +1448,7 @@ function strengthStat(g){
         :from?"baseline builds from "+dfmt(from)+" — change shows after that"
         :"change shows from the next logged session")+unl,liftLine]};}
   return{val:"–",cls:"warn",real:false,tip,caps:[((g&&g.unlogged_prompt)||"No strength sets logged yet")+unl]};}
-/* eaten (Food log app) against burned (Garmin), last 7 days. Informs goal 1; never sets its pill. */
+/* eaten (Musette app) against burned (Garmin), last 7 days. Informs goal 1; never sets its pill. */
 const EN=M.energy||null;
 const energyLine=()=>{const w=EN&&EN.week;if(!EN||!EN.logging||!w)return null;
   return w.verdict?"7 days: "+w.verdict+", "+fmtSigned(w.balance,0)+" kcal/day, protein "+w.protein+" g":"food: "+w.days+" of "+w.need+" complete days";};
@@ -1456,8 +1456,8 @@ function energyCard(g){
   if(!EN||!EN.targets)return;
   const w=EN.week||{},T=EN.targets,co=EN.correction||{},P=EN.protein_g||[],nm={easy:"Rest or easy",hard:"Hard or strength",long:"Long or tour"},
     col={easy:css("--s1"),hard:css("--s2"),long:css("--s3")},k=v=>hasNum(v)?Math.round(v).toLocaleString("en-GB"):"–";
-  const c=ccard(g,"","Goal 1 · useful strength","Energy balance",energyLine()||"starts with your first complete day in the Food log app","energy",false,
-    ["Calories eaten (logged in the Food log app) against calories burned (Garmin's daily total, which already includes exercise). A day counts only once you mark it complete. Within ±150 kcal a day reads as steady.",
+  const c=ccard(g,"","Goal 1 · useful strength","Energy balance",energyLine()||"starts with your first complete day in the Musette app","energy",false,
+    ["Calories eaten (logged in the Musette app) against calories burned (Garmin's daily total, which already includes exercise). A day counts only once you mark it complete. Within ±150 kcal a day reads as steady.",
      "It explains the goal, it doesn't decide it: body fat and lean mass do. The deficit belongs on rest and easy days; hard, strength and tour days are eaten at maintenance."]);
   const sg=v=>v&&hasNum(v.balance)?fmtSigned(v.balance,0)+" kcal ("+plural(v.days,"day")+")":"–";
   c.appendChild(mkTable(["Day type","Usual burn","Target","Last 7 days"],[
