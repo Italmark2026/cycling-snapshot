@@ -342,6 +342,7 @@ details.day.why table{margin:6px 0 8px}
 .wg-chart{margin-top:6px}
 .wg-chart .chart{margin-top:2px}
 .wg-chart .legend{font-size:11.5px;gap:2px 14px;margin-top:2px}
+.enb{display:flex;gap:3px;height:170px;margin-top:14px;padding-bottom:18px}.enc{flex:1;min-width:0;position:relative}.enc i{position:absolute;left:12%;right:12%;bottom:0;background:var(--c);border-radius:3px 3px 0 0;opacity:.75}.enc i.open{opacity:.25}.enc u{position:absolute;left:0;right:0;height:4px;border-radius:2px}.enc span{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-size:10px;color:var(--mute)}
 .wg-subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto;padding-top:14px}
 .wg-m{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:9px 12px 9px;min-width:0}
 .wg-mv{font-family:"Barlow Condensed";font-size:27px;font-weight:600;line-height:1;margin:5px 0 3px;overflow-wrap:anywhere}
@@ -1447,6 +1448,34 @@ function strengthStat(g){
         :from?"baseline builds from "+dfmt(from)+" — change shows after that"
         :"change shows from the next logged session")+unl,liftLine]};}
   return{val:"–",cls:"warn",real:false,tip,caps:[((g&&g.unlogged_prompt)||"No strength sets logged yet")+unl]};}
+/* eaten (Food log app) against burned (Garmin), last 7 days. Informs goal 1; never sets its pill. */
+const EN=M.energy||null;
+const energyLine=()=>{const w=EN&&EN.week;if(!EN||!EN.logging||!w)return null;
+  return w.verdict?"7 days: "+w.verdict+", "+fmtSigned(w.balance,0)+" kcal/day, protein "+w.protein+" g":"food: "+w.days+" of "+w.need+" complete days";};
+function energyCard(g){
+  if(!EN||!EN.targets)return;
+  const w=EN.week||{},T=EN.targets,co=EN.correction||{},P=EN.protein_g||[],nm={easy:"Rest or easy",hard:"Hard or strength",long:"Long or tour"},
+    col={easy:css("--s1"),hard:css("--s2"),long:css("--s3")},k=v=>hasNum(v)?Math.round(v).toLocaleString("en-GB"):"–";
+  const c=ccard(g,"","Goal 1 · useful strength","Energy balance",energyLine()||"starts with your first complete day in the Food log app","energy",false,
+    ["Calories eaten (logged in the Food log app) against calories burned (Garmin's daily total, which already includes exercise). A day counts only once you mark it complete. Within ±150 kcal a day reads as steady.",
+     "It explains the goal, it doesn't decide it: body fat and lean mass do. The deficit belongs on rest and easy days; hard, strength and tour days are eaten at maintenance."]);
+  const sg=v=>v&&hasNum(v.balance)?fmtSigned(v.balance,0)+" kcal ("+plural(v.days,"day")+")":"–";
+  c.appendChild(mkTable(["Day type","Usual burn","Target","Last 7 days"],[
+    [nm.easy,k(EN.burn.easy),k(T.easy),sg(w.easy)],[nm.hard,k(EN.burn.hard),k(T.hard),sg(w.training)],[nm.long,k(EN.burn.long),k(T.long),"with hard days"]]));
+  const d=(EN.daily||[]).slice(-21),mx=Math.max.apply(null,d.map(r=>Math.max(r.burned||0,r.kcal||0)).concat([2500]));
+  const ch=el("div","enb");ch.setAttribute("role","img");ch.setAttribute("aria-label","Calories eaten and burned per day, last 21 days");
+  d.forEach(r=>{const b=el("div","enc");b.title=dfmt(r.date)+": "+(hasNum(r.kcal)?k(r.kcal)+" eaten":"not logged")+", "+k(r.burned)+" burned"+(r.final?"":" so far");
+    if(hasNum(r.kcal)){const i=el("i",r.complete?"":"open");i.style.height=(r.kcal/mx*100)+"%";i.style.setProperty("--c",col[r.type]);b.appendChild(i);}
+    if(hasNum(r.burned)){const u=el("u");u.style.bottom="calc("+(r.burned/mx*100)+"% - 2px)";u.style.background=col[r.type];b.appendChild(u);}
+    b.appendChild(el("span",null,String(+r.date.slice(8))));ch.appendChild(b);});
+  c.appendChild(ch);
+  const n=el("div","note",[ "Line: burned. Bar: eaten (faint: day not complete). Colours: blue easy, pink hard or strength, gold long or tour.",EN.guard,
+    P.length?"Protein target "+P.join("–")+" g a day.":null,
+    co.state==="applied"?"Self-correction "+fmtSigned(co.kcal,0)+" kcal a day, from your weigh-ins, is included in the 7-day figures and targets."
+    :co.state==="provisional"?"Early check against the scale: the log looks "+Math.abs(co.kcal)+" kcal a day too "+(co.kcal>0?"low":"high")+". Applied after "+co.need+" complete days."
+    :co.state==="implausible"?"The log and the scale disagree by "+Math.abs(co.kcal)+" kcal a day, too much to correct for. Check for food that isn't being logged."
+    :"The log is checked against the scale after 14 complete days ("+(co.complete_days||0)+" so far)."].filter(Boolean).join(" "));
+  n.style.marginTop="10px";c.appendChild(n);}
 function wgUseful(host,g,span){
   const bg=WINTER.body_goals||{},rows=bodyRows(),since=isoMinus(todayIso,89);
   const p=wgShell(host,"use",g),sparkOf=f=>rows.filter(d=>d[f]!=null&&d.date>=since).map(d=>d[f]);
@@ -1471,7 +1500,7 @@ function wgUseful(host,g,span){
     const off=dexaOffset(),ideal=rangeTxt(bg.body_fat_ideal);
     wgHead(p,"Body fat",f1(bf.v)+"<small>%</small>",bfCls,
       [joinBits([toGo(pt,"body_fat_pct","%"),hasNum(bg.body_fat_good)?"good <"+fmtN(bg.body_fat_good,1):null,
-          ideal?"ideal "+ideal:null,off!=null?"DEXA-calibrated ≈ "+f1(bf.v-off)+"%":null]),phaseLabel(todayIso)],
+          ideal?"ideal "+ideal:null,off!=null?"DEXA-calibrated ≈ "+f1(bf.v-off)+"%":null]),joinBits([phaseLabel(todayIso),energyLine()])],
       wide?null:sparkOf("body_fat_pct"),css("--s2"));
     if(wide)wgBodyChart(p,bg,rows,span);}
   else wgHead(p,"Body fat","–","",["No recent weigh-ins — the scale reading lands after the next morning sync."]);
@@ -2119,6 +2148,8 @@ function vBody(v){
         rows.filter(d=>d.weight_kg!=null||d.body_fat_pct!=null).slice(-21).reverse()
           .map(d=>[dfmtY(d.date),d.weight_kg!=null?fmtN(d.weight_kg,1):null,d.body_fat_pct!=null?fmtN(d.body_fat_pct,1):null,
             d.lean_kg!=null?fmtN(d.lean_kg,1):null])));}
+
+  energyCard(g);
 
   /* (b) recovery */
   if(!M.health.present||!hd.length){
@@ -2859,7 +2890,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="ab5f6d716b8a62c6";
+<script>var BUILD_STAMP="c6d2b73948f0f2b9";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
