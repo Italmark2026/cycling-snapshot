@@ -342,6 +342,7 @@ details.day.why table{margin:6px 0 8px}
 .wg-chart{margin-top:6px}
 .wg-chart .chart{margin-top:2px}
 .wg-chart .legend{font-size:11.5px;gap:2px 14px;margin-top:2px}
+.fdq{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 22px;margin:4px 0 12px}.fdr{font-size:14.5px;line-height:1.4}.fdt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:4px}.fdt b{font-size:16px}@media(max-width:1000px){.fdq{grid-template-columns:1fr 1fr}}@media(max-width:640px){.fdq{grid-template-columns:1fr}}
 .enb{display:flex;gap:3px;height:170px;margin-top:14px;padding-bottom:18px}.enc{flex:1;min-width:0;position:relative}.enc i{position:absolute;left:12%;right:12%;bottom:0;background:var(--c);border-radius:3px 3px 0 0;opacity:.75}.enc i.open{opacity:.25}.enc u{position:absolute;left:0;right:0;height:4px;border-radius:2px}.enc span{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-size:10px;color:var(--mute)}
 .wg-subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto;padding-top:14px}
 .wg-m{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:9px 12px 9px;min-width:0}
@@ -614,7 +615,7 @@ function niceTicks(lo,hi,n=4){if(hi===lo)hi=lo+1;
   let step=mag;for(const m of[1,2,2.5,5,10])if(step0<=m*mag){step=m*mag;break;}
   const t0=Math.ceil(lo/step)*step,out=[];
   for(let v=t0;v<=hi+1e-9;v+=step)out.push(Math.round(v*1000)/1000);return out;}
-function yAxis(f,lo,hi,fmt=fmtN){const ticks=niceTicks(lo,hi);
+function yAxis(f,lo,hi,fmt=fmtN,from=lo){const ticks=niceTicks(from,hi);
   const sy=v=>f.pad.t+f.ih-(v-lo)/(hi-lo)*f.ih;
   for(const t of ticks){const y=sy(t);
     f.svg.appendChild(svgE("line",{x1:f.pad.l,x2:f.w-f.pad.r,y1:y,y2:y,stroke:css("--line2"),"stroke-width":1}));
@@ -650,7 +651,9 @@ function lineChart(card,opts){
   for(const v of(opts.yInclude||[]))if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}
   const sp=(hi-lo)*.08||1;if(opts.y0==null)lo-=sp;hi+=sp;
   if(opts.refY!=null)hi=Math.max(hi,opts.refY+sp);
-  const sy=yAxis(f,lo,hi,opts.yFmt);
+  /* weekly bars get a strip of their own under the readings, so neither hides the other */
+  const loData=lo;if((opts.weekBars||[]).length)lo-=(hi-lo)*.5;
+  const sy=yAxis(f,lo,hi,opts.yFmt,loData);
   /* optional horizontal bands behind the series: {lo,hi,color,label,opacity,side:"l"|"r"}.
      lo/hi null = open-ended (clipped to the axis); lo===hi draws a dashed reference line
      (label above it, or below with below:true). */
@@ -669,6 +672,19 @@ function lineChart(card,opts){
       const bt=svgE("text",{x:right?W-pad.r-6:pad.l+6,y:ty,"text-anchor":right?"end":"start",fill:b.color,
         "font-size":10,"font-family":"JetBrains Mono,monospace"});
       bt.textContent=b.label;f.svg.appendChild(bt);}}
+  /* optional weekly "shadow" bars along the foot, behind the series: {from,to,h:0-1 (share of the plot height),color,
+     opacity,label,marks}. They carry no axis of their own: the label and the tooltip give the value. */
+  const wkB=(opts.weekBars||[]).map(b=>{const t=d=>new Date(d+"T00:00:00").getTime();
+    return Object.assign({},b,{a:Math.max(x0,t(b.from)),z:Math.min(x1,t(b.to)+864e5)});}).filter(b=>b.z>b.a);
+  wkB.forEach((b,i)=>{const l=sx(b.a)+1,w=Math.max(2,sx(b.z)-sx(b.a)-2),h=Math.max(2,f.ih*b.h),y=H-pad.b-h,last=!wkB.slice(i+1).some(q=>q.label);
+    f.svg.appendChild(svgE("path",{d:colPath(l,y,w,h,3),fill:b.color,opacity:b.opacity||.32}));
+    for(let m=0;m<Math.min(4,b.marks||0);m++)f.svg.appendChild(svgE("circle",{cx:l+w/2,cy:H-pad.b-6-m*7,r:2.3,fill:css("--ink")}));
+    if(b.label&&(w>=19||last)){const ty=opts.barLine?Math.min(y,H-pad.b-f.ih*opts.barLine.h):y,t=svgE("text",{x:l+w/2,y:ty-4,"text-anchor":"middle",fill:css("--ink2"),"font-size":9.5,
+      "font-family":"JetBrains Mono,monospace"});t.textContent=b.label;f.svg.appendChild(t);}});
+  if(opts.barLine&&wkB.length){const y=H-pad.b-f.ih*opts.barLine.h,a=sx(wkB[0].a),z=sx(wkB[wkB.length-1].z);
+    f.svg.appendChild(svgE("line",{x1:a,x2:z,y1:y,y2:y,stroke:css("--ink2"),"stroke-width":1.2}));
+    const t=svgE("text",{x:z+4,y:y+3.5,fill:css("--ink2"),"font-size":10,"font-family":"JetBrains Mono,monospace"});
+    t.textContent=opts.barLine.label;f.svg.appendChild(t);}
   const nlab=Math.min(6,n),longSpan=xIsDate&&(x1-x0)>300*864e5;let lastX=-1e9;
   if(xIsDate&&opts.xTicks&&opts.xTicks.length){   // explicit, evenly-spaced date ticks (sparse series)
     for(const t of opts.xTicks){const lx=sx(new Date(t+"T00:00:00").getTime());
@@ -723,6 +739,7 @@ function lineChart(card,opts){
     hair.setAttribute("x1",cx);hair.setAttribute("x2",cx);hair.setAttribute("visibility","visible");
     const rows=opts.series.filter(s=>s.values[best]!=null).map(s=>({name:s.name,color:s.color,
       value:(opts.yFmt||fmtN)(s.values[best])+(opts.unit||"")}));
+    const wb=(opts.weekBars||[]).find(b=>xs[best]>=b.from&&xs[best]<=b.to);if(wb)rows.push({name:wb.name,color:wb.color,value:wb.value});
     showTT(tt,div,cx*(r.width/W),ev.clientY-r.top,
       xIsDate?dfmtY(xs[best]):(opts.xFmt?opts.xFmt(xs[best]):xs[best]),rows);});
   hit.addEventListener("pointerleave",()=>{tt.style.display="none";hair.setAttribute("visibility","hidden");});
@@ -1456,11 +1473,27 @@ function energyCard(g){
   if(!EN||!EN.targets)return;
   const w=EN.week||{},T=EN.targets,co=EN.correction||{},P=EN.protein_g||[],nm={easy:"Rest or easy",hard:"Hard or strength",long:"Long or tour"},
     col={easy:css("--s1"),hard:css("--s2"),long:css("--s3")},k=v=>hasNum(v)?Math.round(v).toLocaleString("en-GB"):"–";
-  const c=ccard(g,"","Goal 1 · useful strength","Energy balance",energyLine()||"starts with your first complete day in the Musette app","energy",false,
-    ["Calories eaten (logged in the Musette app) against calories burned (Garmin's daily total, which already includes exercise). A day counts only once you mark it complete. Within ±150 kcal a day reads as steady.",
-     "It explains the goal, it doesn't decide it: body fat and lean mass do. The deficit belongs on rest and easy days; hard, strength and tour days are eaten at maintenance."]);
+  const LK=EN.link||{rows:[]},PILL={helping:["good","helping"],hindering:["bad","hindering"],check:["warn","check the log"],fine:["good","not the problem"],early:["mute","too early to say"]},
+    ASK={fat:"Fat coming down?",muscle:"Muscle protected?",fuel:"Training fuelled?",snacks:"Snacks"},
+    /* the answers in one line, so the closed card on a phone still says them */
+    ans=LK.rows.some(r=>r.state!=="early")?LK.rows.filter(r=>r.state!=="early").map(r=>({fat:"fat",muscle:"muscle",fuel:"training fuel",snacks:"snacks"})[r.key]+" "+PILL[r.state][1]).join(" · "):null;
+  const c=ccard(g,"","Goal 1 · useful strength","Is your food helping?",ans||energyLine()||"starts with your first complete day in the Musette app","energy",innerWidth>640,
+    ["Calories eaten (logged in the Musette app) against calories burned (Garmin's daily total, which already includes exercise), set beside body fat and lean mass. A day counts only once you mark it complete; a week needs "+(w.need||5)+" of them. Within ±150 kcal a day reads as steady.",
+     "A kilo of fat is about 7,700 kcal, and the scale moves half a point between mornings on water alone, so food takes 4 to 6 weeks to show. It explains the goal, it doesn't decide it: body fat and lean mass do. The dotted “food says” line on the body fat chart is where the log alone puts you; if your readings drift away from it, the log or the burn is off."]);
   const sg=v=>v&&hasNum(v.balance)?fmtSigned(v.balance,0)+" kcal ("+plural(v.days,"day")+")":"–";
-  c.appendChild(mkTable(["Day type","Usual burn","Target","Last 7 days"],[
+  const ask=el("div","fdq");LK.rows.forEach(r=>{const q=PILL[r.state]||PILL.early,x=el("div","fdr");
+    const top=el("div","fdt");top.appendChild(el("b",null,ASK[r.key]||r.key));top.appendChild(chip(q[0],q[1]));x.appendChild(top);x.appendChild(el("div",null,r.text));ask.appendChild(x);});
+  c.appendChild(ask);
+  const n=el("div","note",[LK.path&&LK.path.kcal<0?"The path to "+fmtN(LK.path.body_fat_pct,1)+"% by "+dfmt(LK.path.date)+" needs about "+fmtSigned(LK.path.kcal,0)+" kcal a day, averaged over every day.":null,
+    EN.guard,P.length?"Protein "+P.join("–")+" g a day.":null,
+    co.state==="applied"?"Self-correction "+fmtSigned(co.kcal,0)+" kcal a day, from your weigh-ins, is in the 7-day figures and targets."
+    :co.state==="provisional"?"Early check against the scale: the log looks "+Math.abs(co.kcal)+" kcal a day too "+(co.kcal>0?"low":"high")+". Applied after "+co.need+" complete days."
+    :co.state==="implausible"?"The log and the scale disagree by "+Math.abs(co.kcal)+" kcal a day, too much to correct for. Check for food that isn't being logged."
+    :null].filter(Boolean).join(" "));
+  c.appendChild(n);
+  const dt=el("details","day"),sm=el("summary");sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt","Targets and day by day"));dt.appendChild(sm);
+  const bd=el("div","body");dt.appendChild(bd);c.appendChild(dt);
+  bd.appendChild(mkTable(["Day type","Usual burn","Target","Last 7 days"],[
     [nm.easy,k(EN.burn.easy),k(T.easy),sg(w.easy)],[nm.hard,k(EN.burn.hard),k(T.hard),sg(w.training)],[nm.long,k(EN.burn.long),k(T.long),"with hard days"]]));
   const d=(EN.daily||[]).slice(-21),mx=Math.max.apply(null,d.map(r=>Math.max(r.burned||0,r.kcal||0)).concat([2500]));
   const ch=el("div","enb");ch.setAttribute("role","img");ch.setAttribute("aria-label","Calories eaten and burned per day, last 21 days");
@@ -1468,14 +1501,8 @@ function energyCard(g){
     if(hasNum(r.kcal)){const i=el("i",r.complete?"":"open");i.style.height=(r.kcal/mx*100)+"%";i.style.setProperty("--c",col[r.type]);b.appendChild(i);}
     if(hasNum(r.burned)){const u=el("u");u.style.bottom="calc("+(r.burned/mx*100)+"% - 2px)";u.style.background=col[r.type];b.appendChild(u);}
     b.appendChild(el("span",null,String(+r.date.slice(8))));ch.appendChild(b);});
-  c.appendChild(ch);
-  const n=el("div","note",[ "Line: burned. Bar: eaten (faint: day not complete). Colours: blue easy, pink hard or strength, gold long or tour.",EN.guard,
-    P.length?"Protein target "+P.join("–")+" g a day.":null,
-    co.state==="applied"?"Self-correction "+fmtSigned(co.kcal,0)+" kcal a day, from your weigh-ins, is included in the 7-day figures and targets."
-    :co.state==="provisional"?"Early check against the scale: the log looks "+Math.abs(co.kcal)+" kcal a day too "+(co.kcal>0?"low":"high")+". Applied after "+co.need+" complete days."
-    :co.state==="implausible"?"The log and the scale disagree by "+Math.abs(co.kcal)+" kcal a day, too much to correct for. Check for food that isn't being logged."
-    :"The log is checked against the scale after 14 complete days ("+(co.complete_days||0)+" so far)."].filter(Boolean).join(" "));
-  n.style.marginTop="10px";c.appendChild(n);}
+  bd.appendChild(ch);
+  bd.appendChild(el("div","note","Line: burned. Bar: eaten (faint: day not complete). Colours: blue easy, pink hard or strength, gold long or tour."));}
 function wgUseful(host,g,span){
   const bg=WINTER.body_goals||{},rows=bodyRows(),since=isoMinus(todayIso,89);
   const p=wgShell(host,"use",g),sparkOf=f=>rows.filter(d=>d[f]!=null&&d.date>=since).map(d=>d[f]);
@@ -2109,39 +2136,56 @@ function vBody(v){
     const sm=joinBits([bf?f1(bf.v)+"%":null,ln?"lean "+f1(ln.v)+" kg":null,wt?f1(wt.v)+" kg":null,
       pt&&hasNum(pt.next.body_fat_pct)?"next "+fmtN(pt.next.body_fat_pct,1)+"% by "+dfmt(pt.next.date):null])||"no weigh-ins yet";
     const c=ccard(g,"","Goal 1 · useful strength","Body composition",sm,"composition",true,
-      ["Body fat is the goal; lean mass is the guard (it must not fall, and should rise through the winter); weight is only the outcome. Each chart shows the weigh-ins (dots) against the path the plan draws from its starting baseline through every checkpoint (dashed). Shaded bands mark the 'good' zone and the ideal range.",
+      ["Body fat is the goal; lean mass is the guard (it must not fall, and should rise through the winter); weight is only the outcome. Each chart shows the weigh-ins (dots) against the path the plan draws from its starting baseline to the next checkpoint (dashed); the whole season is on Today. The bars are your food, week by week: calories eaten minus burned (green deficit, grey level, amber surplus) and protein, which only counts alongside the strength sessions.",
        "A scale's impedance reading is good for direction, not for the absolute number — a DEXA scan, when one is logged, shows as a separate marker and calibrates the figures above. Body fat flat while weight falls and lean mass slips is the cue to check protein and the strength work; lean holding or rising while fat drifts down is the plan working."],null,goalPill("useful_strength"));
     if(location.hash==="#body/why"){ccEl(c)._last=true;ccEl(c).open=true;}
     goalWhy(c,"useful_strength");const wy=c.querySelector(".why"),fx=c.firstChild;if(wy&&fx!==wy)c.insertBefore(wy,fx.nextSibling);
-    const cutoff=isoMinus(todayIso,179);
+    /* this winter only, from just before the baseline, so a week is wide enough to carry its food bar */
+    const gbD=(WINTER.goal_baseline||{}).date,cutoff=gbD&&gbD<todayIso?[isoMinus(todayIso,179),isoMinus(gbD,7)].sort()[1]:isoMinus(todayIso,179);
+    /* and only as far as the next checkpoint at least six weeks out; Today's chart keeps the whole season */
+    const far=((WINTER.checkpoints||[]).filter(k=>k&&k.date&&k.date>=isoMinus(todayIso,-42)).map(k=>k.date).sort()[0])||null;
+    const wks=(EN&&EN.weeks||[]).filter(w=>w.end>=cutoff),wkN=wks.length?wks[wks.length-1]:null,
+      wkNow=wkN?" · this week "+wkN.days+" of "+EN.week.need+" days":"",PL=(EN&&EN.protein_g||[150])[0],
+      span=w=>({from:w.start,to:w.end>todayIso?todayIso:w.end}),
+      balBars=wks.filter(w=>w.balance!=null).map(w=>Object.assign(span(w),{h:.04+.2*Math.min(1,Math.abs(w.balance)/600),label:fmtSigned(w.balance,0),
+        color:css(w.balance<-150?"--good":w.balance>150?"--warn":"--mute"),name:"Eaten − burned",value:fmtSigned(w.balance,0)+" kcal/day"})),
+      protBars=wks.filter(w=>w.protein!=null).map(w=>Object.assign(span(w),{h:.25*Math.min(1,w.protein/180),label:String(w.protein),marks:w.strength,
+        color:css("--s4"),opacity:w.protein>=PL?.5:.2,name:"Protein",value:w.protein+" g/day, "+plural(w.strength,"strength session")})),
+      fw=wks.filter(w=>w.food_bf!=null),foodLine={};
+    if(fw.length){foodLine[fw[0].start]=fw[0].food_bf_start;fw.forEach(w=>foodLine[span(w).to]=w.food_bf);}
     if(!rows.some(d=>(d.weight_kg!=null||d.body_fat_pct!=null)&&d.date>=cutoff))
       emptyState(c,"No weigh-ins yet — they land here after the next morning sync from the scale.");
     /* one compact chart: readings (dots) + dashed target path + optional bands / DEXA markers */
     const compChart=(o)=>{
       const rs=rows.filter(d=>d[o.field]!=null&&d.date>=cutoff);if(!rs.length)return;
-      const pts=pathPoints(o.field),set={},dset={},dx=o.dexaKey?dexa.filter(d=>hasNum(d[o.dexaKey])):[];
+      const pts=pathPoints(o.field).filter(p=>!far||p.date<=far),set={},dset={},dx=o.dexaKey?dexa.filter(d=>hasNum(d[o.dexaKey])):[];
       rs.forEach(d=>set[d.date]=d[o.field]);dx.forEach(d=>dset[d.date]=d[o.dexaKey]);
-      const xs=Array.from(new Set(rs.map(d=>d.date).concat(pts.map(p=>p.date)).concat(dx.map(d=>d.date)))).sort();
+      const xs=Array.from(new Set(rs.map(d=>d.date).concat(pts.map(p=>p.date)).concat(dx.map(d=>d.date)).concat(Object.keys(o.food||{})))).sort();
       const series=[{name:o.name,color:o.color,values:xs.map(x=>set[x]!=null?set[x]:null),dots:true,width:1.6}];
       if(pts.length>1)series.push({name:"Target path",color:css("--rosa"),values:xs.map(x=>pathValue(pts,x)),dash:"6 4",width:1.8});
+      if(o.food&&Object.keys(o.food).length)series.push({name:"Food says",color:css("--ink"),values:xs.map(x=>o.food[x]!=null?o.food[x]:null),dash:"1.5 5",width:2.6});
       if(dx.length)series.push({name:"DEXA",color:css("--s5"),values:xs.map(x=>dset[x]!=null?dset[x]:null),dots:true,width:0,dotR:7});
-      const lh=el("div","eyebrow",o.title);lh.style.marginTop=o.first?"6px":"14px";c.appendChild(lh);
-      lineChart(c,{x:xs,w:CW,h:phone?o.hp:o.hd,padR:24,noGapBreak:true,directLabels:false,yFmt:x=>fmtN(x,1),unit:o.unit,
-        xTicks:monthTicks(xs[0],xs[xs.length-1]),markX:todayIso,yInclude:o.yInclude,bands:o.bands,series});};
+      const lh=el("div","eyebrow",o.title);lh.style.marginTop=o.first?"6px":"14px";
+      let to=c;
+      if(o.fold){const d=el("details","day"),sm=el("summary");sm.appendChild(el("span","caret","▸"));sm.appendChild(el("span","dt",o.title));
+        to=el("div","body");d.appendChild(sm);d.appendChild(to);c.appendChild(d);}
+      else c.appendChild(lh);
+      lineChart(to,{x:xs,w:CW,h:phone?o.hp:o.hd,padR:24,noGapBreak:true,directLabels:false,yFmt:x=>fmtN(x,1),unit:o.unit,
+        xTicks:monthTicks(xs[0],xs[xs.length-1]),markX:todayIso,yInclude:o.yInclude,bands:o.bands,weekBars:o.weekBars,barLine:o.barLine,series});};
     const good=css("--good"),warn=css("--warn"),bfI=rangeTxt(bg.body_fat_ideal),wI=rangeTxt(bg.weight_ideal);
-    compChart({field:"body_fat_pct",dexaKey:"body_fat_pct",title:"Body fat · % — the goal",name:"Body fat",color:css("--s2"),unit:"%",
+    compChart({field:"body_fat_pct",dexaKey:"body_fat_pct",title:"Body fat %"+(wkN?" · bars: kcal/day eaten − burned"+wkNow:" — the goal"),name:"Body fat",color:css("--s2"),unit:"%",
+      weekBars:balBars,food:foodLine,
       first:true,hp:210,hd:190,
-      yInclude:[bg.body_fat_good].concat(Array.isArray(bg.body_fat_ideal)?bg.body_fat_ideal:[]),
       bands:[hasNum(bg.body_fat_good)?{lo:null,hi:bg.body_fat_good,color:good,opacity:.10,label:"good <"+fmtN(bg.body_fat_good,1)+"%"}:null,
         bfI?{lo:bg.body_fat_ideal[0],hi:bg.body_fat_ideal[1],color:good,opacity:.20,label:"ideal "+bfI+"%"}:null]});
-    compChart({field:"lean_kg",dexaKey:"lean_kg",title:"Lean mass · kg — the guard (computed per weigh-in)",name:"Lean mass",color:css("--s4"),unit:" kg",
+    compChart({field:"lean_kg",dexaKey:"lean_kg",title:"Lean mass kg"+(wkN?" · bars: protein g/day, dots: strength":" — the guard (computed per weigh-in)"),name:"Lean mass",color:css("--s4"),unit:" kg",
+      weekBars:protBars,barLine:protBars.length?{h:.25*PL/180,label:PL+" g"}:null,
       hp:200,hd:180,yInclude:[bg.lean_floor,bg.lean_stretch],
       bands:[hasNum(bg.lean_floor)?{lo:bg.lean_floor,hi:bg.lean_floor,color:warn,label:"floor "+fmtN(bg.lean_floor,1),side:"r",below:true}:null,
         hasNum(bg.lean_stretch)?{lo:bg.lean_stretch,hi:bg.lean_stretch,color:good,label:"stretch "+fmtN(bg.lean_stretch,1),side:"r"}:null]});
-    compChart({field:"weight_kg",title:"Weight · kg — the outcome",name:"Weight",color:css("--s1"),unit:" kg",
+    compChart({field:"weight_kg",title:"Weight, kg (the outcome)",fold:true,name:"Weight",color:css("--s1"),unit:" kg",
       hp:200,hd:180,
-      yInclude:[bg.weight_good].concat(Array.isArray(bg.weight_ideal)?bg.weight_ideal:[]),
-      bands:[hasNum(bg.weight_good)?{lo:null,hi:bg.weight_good,color:good,opacity:.10,label:"good <"+fmtN(bg.weight_good,1)}:null,
+            bands:[hasNum(bg.weight_good)?{lo:null,hi:bg.weight_good,color:good,opacity:.10,label:"good <"+fmtN(bg.weight_good,1)}:null,
         wI?{lo:bg.weight_ideal[0],hi:bg.weight_ideal[1],color:good,opacity:.20,label:"ideal "+wI}:null]});
     if(rows.some(d=>d.weight_kg!=null||d.body_fat_pct!=null))
       addTableToggle(c,()=>mkTable(["Date","Weight kg","Body fat %","Lean kg"],
@@ -2890,7 +2934,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 
 </script>
 
-<script>var BUILD_STAMP="bf82195c0b310ba0";
+<script>var BUILD_STAMP="0401370e21debe1a";
 (function(){
   var KEY_STORE="mtd.key.v1", $=function(s){return document.querySelector(s)};
   var lock=$("#lock"), input=$("#pw"), btn=$("#go"), err=$("#err"), remember=$("#rm");
